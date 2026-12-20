@@ -412,18 +412,35 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'POST' && pathname === '/api/v1/agent/connect') {
-      const current = await agentStatus();
-      const connected = current.connection === 'CONNECTED';
-      return sendJson(res, connected ? 200 : 503, {
-        error: connected ? undefined : current.connection,
-        message:
-          current.message ||
-          'No confirmed local Antigravity Agent Bridge is installed or running.',
-        status: current,
-      });
+      try {
+        const resBridge = await fetch(`${BRIDGE_URL}/connect`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
+        const data = await resBridge.json();
+        const current = await agentStatus();
+        return sendJson(res, resBridge.ok ? 200 : 503, {
+          error: resBridge.ok ? undefined : data.connection || current.connection,
+          message: data.lastFailureReason || current.message,
+          status: current,
+        });
+      } catch (err) {
+        const current = await agentStatus();
+        return sendJson(res, 503, {
+          error: 'BRIDGE_UNREACHABLE',
+          message: err instanceof Error ? err.message : 'Unable to reach Python Agent Runtime',
+          status: current,
+        });
+      }
     }
 
     if (method === 'POST' && pathname === '/api/v1/agent/disconnect') {
+      try {
+        await fetch(`${BRIDGE_URL}/disconnect`, { method: 'POST' });
+      } catch {
+        // Ignore if bridge is already stopped
+      }
       return sendJson(res, 200, await agentStatus());
     }
 
