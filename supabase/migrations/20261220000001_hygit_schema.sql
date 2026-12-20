@@ -301,8 +301,3 @@ alter table public.repair_changes     enable row level security;
 alter table public.verification_runs  enable row level security;
 alter table public.approvals          enable row level security;
 alter table public.activity_logs      enable row level security;
-
--- Seed initial project (no fabricated repo URL or local path)
-insert into public.projects (slug, name, language, framework, monitoring_enabled)
-values ('hyna-studio-website', 'Hyna Studio Website', 'TypeScript', 'Web Application (Configure in Settings)', false)
-on conflict (slug) do nothing;

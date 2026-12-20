@@ -5,23 +5,7 @@ import type {
   SystemHealthSnapshot,
 } from '../types/hygit';
 
-export const DEFAULT_PROJECTS: Project[] = [
-  {
-    id: 'proj-hyna-studio',
-    name: 'Hyna Studio Website',
-    repoUrl: '',
-    localPath: '',
-    language: 'TypeScript',
-    framework: 'Web Application (Configure in Settings)',
-    buildCommand: '',
-    testCommand: '',
-    health: 'UNKNOWN',
-    lastScanAt: null,
-    monitoringEnabled: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+export const DEFAULT_PROJECTS: Project[] = [];
 
 export const DEFAULT_AGENT_STATUS: AgentStatus = {
   connection: 'INTEGRATION_NOT_AVAILABLE',

@@ -32,41 +32,14 @@ const PORT = Number(process.env.HYGIT_PORT || 4000);
 const STARTED_AT = Date.now();
 
 const DEFAULT_STORE = {
-  projects: [
-    {
-      id: 'proj-hyna-studio',
-      name: 'Hyna Studio Website',
-      repoUrl: '',
-      localPath: '',
-      language: 'TypeScript',
-      framework: 'Web Application (Configure in Settings)',
-      buildCommand: '',
-      testCommand: '',
-      health: 'UNKNOWN',
-      lastScanAt: null,
-      monitoringEnabled: false,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    },
-  ],
+  projects: [],
   errors: [],
   incidents: [],
   queue: [],
   patches: [],
   verifications: [],
   gitRepositories: [],
-  logs: [
-    {
-      id: 'log-boot',
-      timestamp: new Date().toISOString(),
-      actor: 'hygit-server',
-      projectId: null,
-      projectName: null,
-      eventType: 'SYSTEM',
-      details: 'HYGIT local API server started (Elixir/OTP runtime not installed on host; running Node.js compatibility server).',
-      severity: 'INFO',
-    },
-  ],
+  logs: [],
   settings: {
     general: {
       appName: 'HYGIT',
@@ -194,45 +167,119 @@ async function agentStatus() {
   };
 }
 
-async function fetchSupabaseProjects() {
+function mapProjectRow(r) {
+  return {
+    id: r.id,
+    name: r.name,
+    repoUrl: r.repo_url || '',
+    localPath: r.local_path || '',
+    language: r.language || 'TypeScript',
+    framework: r.framework || '',
+    buildCommand: r.build_command || '',
+    testCommand: r.test_command || '',
+    health: r.health || 'UNKNOWN',
+    lastScanAt: r.last_scan_at || null,
+    monitoringEnabled: Boolean(r.monitoring_enabled),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  };
+}
+
+function supabaseConfig() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) return null;
+  return { url: url.replace(/\/$/, ''), key };
+}
+
+async function fetchSupabaseProjects() {
+  const cfg = supabaseConfig();
+  if (!cfg) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2500);
   try {
     const res = await fetch(
-      `${url.replace(/\/$/, '')}/rest/v1/projects?select=*&order=created_at.desc`,
+      `${cfg.url}/rest/v1/projects?select=*&order=created_at.desc`,
       {
-        headers: {
-          apikey: key,
-          Authorization: `Bearer ${key}`,
-        },
+        headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
         signal: controller.signal,
       }
     );
     if (!res.ok) return null;
     const rows = await res.json();
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      repoUrl: r.repo_url || '',
-      localPath: r.local_path || '',
-      language: r.language || 'TypeScript',
-      framework: r.framework || '',
-      buildCommand: r.build_command || '',
-      testCommand: r.test_command || '',
-      health: r.health || 'UNKNOWN',
-      lastScanAt: r.last_scan_at || null,
-      monitoringEnabled: Boolean(r.monitoring_enabled),
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+    return rows.map(mapProjectRow);
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function createSupabaseProject(body) {
+  const cfg = supabaseConfig();
+  if (!cfg) return null;
+  const slug = `${body.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project'}-${Date.now().toString(36)}`;
+  const res = await fetch(`${cfg.url}/rest/v1/projects`, {
+    method: 'POST',
+    headers: {
+      apikey: cfg.key,
+      Authorization: `Bearer ${cfg.key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify({
+      slug,
+      name: body.name.trim(),
+      repo_url: String(body.repoUrl || ''),
+      local_path: String(body.localPath || ''),
+      language: String(body.language || 'TypeScript'),
+      framework: String(body.framework || ''),
+      build_command: String(body.buildCommand || ''),
+      test_command: String(body.testCommand || ''),
+      monitoring_enabled: Boolean(body.monitoringEnabled),
+    }),
+  });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? mapProjectRow(rows[0]) : null;
+}
+
+async function updateSupabaseProject(id, body) {
+  const cfg = supabaseConfig();
+  if (!cfg) return null;
+  const patch = {};
+  if (body.name !== undefined) patch.name = body.name;
+  if (body.repoUrl !== undefined) patch.repo_url = body.repoUrl;
+  if (body.localPath !== undefined) patch.local_path = body.localPath;
+  if (body.language !== undefined) patch.language = body.language;
+  if (body.framework !== undefined) patch.framework = body.framework;
+  if (body.buildCommand !== undefined) patch.build_command = body.buildCommand;
+  if (body.testCommand !== undefined) patch.test_command = body.testCommand;
+  if (body.monitoringEnabled !== undefined) patch.monitoring_enabled = body.monitoringEnabled;
+  if (body.health !== undefined) patch.health = body.health;
+  const res = await fetch(`${cfg.url}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      apikey: cfg.key,
+      Authorization: `Bearer ${cfg.key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+    },
+    body: JSON.stringify(patch),
+  });
+  if (!res.ok) return null;
+  const rows = await res.json();
+  return rows[0] ? mapProjectRow(rows[0]) : null;
+}
+
+async function deleteSupabaseProject(id) {
+  const cfg = supabaseConfig();
+  if (!cfg) return false;
+  const res = await fetch(`${cfg.url}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
+  });
+  return res.ok;
 }
 
 async function checkSupabaseHealth() {
@@ -394,9 +441,10 @@ const server = http.createServer(async (req, res) => {
       if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
         return sendJson(res, 400, { error: 'Project name is required' });
       }
+      const remoteCreated = await createSupabaseProject(body);
       const store = loadStore();
       const now = new Date().toISOString();
-      const project = {
+      const project = remoteCreated || {
         id: `proj-${Date.now().toString(36)}`,
         name: body.name.trim(),
         repoUrl: String(body.repoUrl || ''),
@@ -428,42 +476,49 @@ const server = http.createServer(async (req, res) => {
     if (projectMatch && method === 'PATCH') {
       const id = decodeURIComponent(projectMatch[1]);
       const body = await readBody(req);
+      const remoteUpdated = await updateSupabaseProject(id, body);
       const store = loadStore();
       const idx = store.projects.findIndex((p) => p.id === id);
-      if (idx === -1) return sendJson(res, 404, { error: 'Project not found' });
-      store.projects[idx] = {
+      if (idx === -1 && !remoteUpdated) {
+        return sendJson(res, 404, { error: 'Project not found' });
+      }
+      const updated = remoteUpdated || {
         ...store.projects[idx],
         ...body,
         id,
         updatedAt: new Date().toISOString(),
       };
+      if (idx !== -1) store.projects[idx] = updated;
+      else store.projects.unshift(updated);
       appendLog(store, {
         actor: 'operator',
         projectId: id,
-        projectName: store.projects[idx].name,
+        projectName: updated.name,
         eventType: 'PROJECT_UPDATED',
-        details: `Updated project "${store.projects[idx].name}".`,
+        details: `Updated project "${updated.name}".`,
         severity: 'INFO',
       });
       saveStore(store);
-      return sendJson(res, 200, store.projects[idx]);
+      return sendJson(res, 200, updated);
     }
 
     if (projectMatch && method === 'DELETE') {
       const id = decodeURIComponent(projectMatch[1]);
+      await deleteSupabaseProject(id);
       const store = loadStore();
       const target = store.projects.find((p) => p.id === id);
-      if (!target) return sendJson(res, 404, { error: 'Project not found' });
-      store.projects = store.projects.filter((p) => p.id !== id);
-      appendLog(store, {
-        actor: 'operator',
-        projectId: id,
-        projectName: target.name,
-        eventType: 'PROJECT_UPDATED',
-        details: `Removed project "${target.name}".`,
-        severity: 'INFO',
-      });
-      saveStore(store);
+      if (target) {
+        store.projects = store.projects.filter((p) => p.id !== id);
+        appendLog(store, {
+          actor: 'operator',
+          projectId: id,
+          projectName: target.name,
+          eventType: 'PROJECT_UPDATED',
+          details: `Removed project "${target.name}".`,
+          severity: 'INFO',
+        });
+        saveStore(store);
+      }
       res.statusCode = 204;
       res.end();
       return;

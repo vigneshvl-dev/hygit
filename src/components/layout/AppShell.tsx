@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  Bell,
   Bot,
   CheckCircle2,
   ChevronLeft,
@@ -14,7 +13,6 @@ import {
   ListChecks,
   LogOut,
   Menu,
-  RefreshCw,
   ScrollText,
   Settings,
   ShieldAlert,
@@ -77,10 +75,9 @@ export function AppShell({
   onLogout?: () => void;
   children: React.ReactNode;
 }) {
-  const { connection, agent, logs, refreshBackend } = useHygit();
+  const { connection, agent, refreshBackend } = useHygit();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
 
   const agentBadge = (() => {
     switch (agent.connection) {
@@ -109,8 +106,6 @@ export function AppShell({
   const systemBadge = connection.connected
     ? { label: 'System Online', tone: 'success' as const }
     : { label: 'Backend Offline', tone: 'critical' as const };
-
-  const recentNotifs = logs.slice(0, 5);
 
   const renderNav = (onSelect?: () => void) => (
     <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
@@ -242,67 +237,7 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => void refreshBackend()}
-              title="Refresh backend status"
-              className="rounded border border-hygit-border bg-hygit-card p-1.5 text-hygit-muted hover:border-hygit-primary/50 hover:text-hygit-text"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${connection.checking ? 'animate-spin' : ''}`}
-              />
-            </button>
-
-            <span className="hidden rounded border border-hygit-border bg-hygit-elevated px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-hygit-muted sm:inline-block">
-              {connection.environment}
-            </span>
-
-            {/* Notification center */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNotifOpen((o) => !o)}
-                aria-label="Notifications"
-                className="relative rounded border border-hygit-border bg-hygit-card p-1.5 text-hygit-muted hover:text-hygit-text"
-              >
-                <Bell className="h-3.5 w-3.5" />
-                {recentNotifs.length > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-hygit-primary" />
-                )}
-              </button>
-              {notifOpen && (
-                <div className="absolute right-0 z-40 mt-2 w-72 rounded-lg border border-hygit-border bg-hygit-card shadow-xl">
-                  <div className="flex items-center justify-between border-b border-hygit-border px-3 py-2">
-                    <span className="text-xs font-semibold">Notifications</span>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-[11px] text-hygit-muted hover:text-hygit-text"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <div className="max-h-64 divide-y divide-hygit-border overflow-y-auto">
-                    {recentNotifs.length === 0 ? (
-                      <div className="px-3 py-6 text-center text-xs text-hygit-muted">
-                        No recent events.
-                      </div>
-                    ) : (
-                      recentNotifs.map((n) => (
-                        <div key={n.id} className="px-3 py-2.5 text-xs">
-                          <div className="font-medium text-hygit-text">
-                            {n.eventType.replaceAll('_', ' ')}
-                          </div>
-                          <div className="mt-0.5 text-hygit-muted">{n.details}</div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 border-l border-hygit-border pl-2 sm:pl-3">
+            <div className="flex items-center gap-2">
               <div className="flex h-7 w-7 items-center justify-center rounded-full border border-hygit-border bg-hygit-elevated text-hygit-muted">
                 <User className="h-3.5 w-3.5" />
               </div>

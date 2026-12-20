@@ -1,19 +1,19 @@
 {
   "projects": [
     {
-      "id": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
-      "name": "Hyna Studio Website",
-      "repoUrl": "",
-      "localPath": "",
+      "id": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "name": "Belmonts Website",
+      "repoUrl": "https://github.com/vigneshvl-dev/Belmonts-Website",
+      "localPath": "/Users/macBelmonts-Website",
       "language": "TypeScript",
-      "framework": "Web Application (Configure in Settings)",
-      "buildCommand": "",
-      "testCommand": "",
+      "framework": "",
+      "buildCommand": "npm run built",
+      "testCommand": "npm test",
       "health": "UNKNOWN",
       "lastScanAt": null,
-      "monitoringEnabled": false,
-      "createdAt": "2026-12-20T10:04:49.605034+00:00",
-      "updatedAt": "2026-12-20T10:04:49.605034+00:00"
+      "monitoringEnabled": true,
+      "createdAt": "2026-12-20T12:32:57.358917+00:00",
+      "updatedAt": "2026-12-20T12:32:57.358917+00:00"
     }
   ],
   "errors": [],
@@ -24,83 +24,163 @@
   "gitRepositories": [],
   "logs": [
     {
-      "id": "log-mxvt4865-y1a0",
-      "timestamp": "2026-12-20T12:13:04.733Z",
+      "id": "log-mxvtumiq-4qa4",
+      "timestamp": "2026-12-20T12:33:36.386Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtumdi-nswg",
+      "timestamp": "2026-12-20T12:33:36.198Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtum47-9pex",
+      "timestamp": "2026-12-20T12:33:35.863Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtuknc-xu62",
+      "timestamp": "2026-12-20T12:33:33.960Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtukcy-g1ii",
+      "timestamp": "2026-12-20T12:33:33.586Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu54a-29d8",
+      "timestamp": "2026-12-20T12:33:13.834Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu4z4-d71k",
+      "timestamp": "2026-12-20T12:33:13.648Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu4d3-r7ih",
+      "timestamp": "2026-12-20T12:33:12.855Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu491-2j8u",
+      "timestamp": "2026-12-20T12:33:12.709Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu3vo-gc5z",
+      "timestamp": "2026-12-20T12:33:12.228Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu341-4e04",
+      "timestamp": "2026-12-20T12:33:11.233Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtu2b2-xoyt",
+      "timestamp": "2026-12-20T12:33:10.190Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvttxd1-xfwb",
+      "timestamp": "2026-12-20T12:33:03.781Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvttvxj-az8o",
+      "timestamp": "2026-12-20T12:33:01.927Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvttsh6-cwkj",
+      "timestamp": "2026-12-20T12:32:57.450Z",
+      "actor": "operator",
+      "projectId": "58b0e35d-b94b-4065-a425-fa7a0c3e8783",
+      "projectName": "Belmonts Website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Registered project \"Belmonts Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvtslnf-ftn8",
+      "timestamp": "2026-12-20T12:32:01.947Z",
       "actor": "operator",
       "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
       "projectName": "Hyna Studio Website",
       "eventType": "PROJECT_UPDATED",
       "details": "Removed project \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvt3x6e-04re",
-      "timestamp": "2026-12-20T12:12:50.486Z",
-      "actor": "operator",
-      "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
-      "projectName": "Hyna Studio Website",
-      "eventType": "PROJECT_UPDATED",
-      "details": "Removed project \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvt3vzq-ztmm",
-      "timestamp": "2026-12-20T12:12:48.950Z",
-      "actor": "operator",
-      "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
-      "projectName": "Hyna Studio Website",
-      "eventType": "PROJECT_UPDATED",
-      "details": "Removed project \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvqe2ku-ueg0",
-      "timestamp": "2026-12-20T10:56:45.198Z",
-      "actor": "operator",
-      "projectId": "proj-hyna-studio",
-      "projectName": "Hyna Studio Website",
-      "eventType": "PROJECT_UPDATED",
-      "details": "Removed project \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvqe14r-msgi",
-      "timestamp": "2026-12-20T10:56:43.323Z",
-      "actor": "operator",
-      "projectId": "proj-hyna-studio",
-      "projectName": "Hyna Studio Website",
-      "eventType": "SYSTEM",
-      "details": "Scan recorded for \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvofdkh-o9qv",
-      "timestamp": "2026-12-20T10:01:46.865Z",
-      "actor": "operator",
-      "projectId": "proj-hyna-studio",
-      "projectName": "Hyna Studio Website",
-      "eventType": "SYSTEM",
-      "details": "Scan recorded for \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvof57a-o1r1",
-      "timestamp": "2026-12-20T10:01:36.022Z",
-      "actor": "operator",
-      "projectId": "proj-hyna-studio",
-      "projectName": "Hyna Studio Website",
-      "eventType": "SYSTEM",
-      "details": "Scan recorded for \"Hyna Studio Website\".",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-boot",
-      "timestamp": "2026-12-20T10:00:57.723Z",
-      "actor": "hygit-server",
-      "projectId": null,
-      "projectName": null,
-      "eventType": "SYSTEM",
-      "details": "HYGIT local API server started (Elixir/OTP runtime not installed on host; running Node.js compatibility server).",
       "severity": "INFO"
     }
   ],
@@ -108,7 +188,7 @@
     "general": {
       "appName": "HYGIT",
       "theme": "light",
-      "timezone": "Asia/Calcutta",
+      "timezone": "UTC",
       "notificationsEnabled": true,
       "notifyOnCritical": true,
       "notifyOnPatchReady": true

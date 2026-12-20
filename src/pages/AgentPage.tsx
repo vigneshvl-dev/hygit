@@ -235,7 +235,7 @@ export function AgentPage() {
                 <input
                   value={incidentId}
                   onChange={(e) => setIncidentId(e.target.value)}
-                  placeholder="INC-001"
+                  placeholder="Enter incident ID"
                   className="w-full rounded border border-hygit-border bg-hygit-bg px-3 py-2 font-mono text-[11px] text-hygit-text focus:border-hygit-primary focus:outline-none"
                 />
               </div>

@@ -335,7 +335,7 @@ export function ProjectsPage() {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full rounded border border-hygit-border bg-hygit-bg px-3 py-2 text-hygit-text focus:border-hygit-primary focus:outline-none"
-                  placeholder="e.g. Hyna Studio Website"
+                  placeholder="Enter project name"
                 />
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
