@@ -2,3 +2,4 @@
 .env
 .venv/
 server/data/
+server/logs/

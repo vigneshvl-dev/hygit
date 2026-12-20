@@ -141,9 +141,11 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
-  const refreshBackend = useCallback(async () => {
+  const refreshBackend = useCallback(async (silent = false) => {
     const baseUrl = settings.agent.bridgeUrl || hygitApi.baseUrl;
-    setConnection((prev) => ({ ...prev, checking: true, apiBaseUrl: baseUrl }));
+    if (!silent) {
+      setConnection((prev) => ({ ...prev, checking: true, apiBaseUrl: baseUrl }));
+    }
     try {
       const ping = await hygitApi.ping(baseUrl);
       const env =
@@ -217,7 +219,11 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
   }, [settings.agent.bridgeUrl]);
 
   useEffect(() => {
-    void refreshBackend();
+    void refreshBackend(false);
+    const timer = window.setInterval(() => {
+      void refreshBackend(true);
+    }, 5000);
+    return () => window.clearInterval(timer);
   }, [refreshBackend]);
 
   const addProject = useCallback(

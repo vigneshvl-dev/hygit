@@ -194,6 +194,47 @@ async function agentStatus() {
   };
 }
 
+async function fetchSupabaseProjects() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch(
+      `${url.replace(/\/$/, '')}/rest/v1/projects?select=*&order=created_at.desc`,
+      {
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+        },
+        signal: controller.signal,
+      }
+    );
+    if (!res.ok) return null;
+    const rows = await res.json();
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      repoUrl: r.repo_url || '',
+      localPath: r.local_path || '',
+      language: r.language || 'TypeScript',
+      framework: r.framework || '',
+      buildCommand: r.build_command || '',
+      testCommand: r.test_command || '',
+      health: r.health || 'UNKNOWN',
+      lastScanAt: r.last_scan_at || null,
+      monitoringEnabled: Boolean(r.monitoring_enabled),
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function checkSupabaseHealth() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
@@ -313,11 +354,13 @@ const server = http.createServer(async (req, res) => {
 
     if (method === 'GET' && pathname === '/api/v1/status') {
       const store = loadStore();
+      const [agent, dbStatus] = await Promise.all([agentStatus(), checkSupabaseHealth()]);
       return sendJson(res, 200, {
         status: 'ok',
         environment: 'local',
         backend: 'online',
-        agentBridge: 'integration_not_available',
+        database: dbStatus.toLowerCase(),
+        agentBridge: agent.connection.toLowerCase(),
         projectsCount: store.projects.length,
         errorsCount: store.errors.length,
         incidentsCount: store.incidents.length,
@@ -336,6 +379,13 @@ const server = http.createServer(async (req, res) => {
 
     // Projects
     if (method === 'GET' && pathname === '/api/v1/projects') {
+      const remoteProjects = await fetchSupabaseProjects();
+      if (remoteProjects) {
+        const store = loadStore();
+        store.projects = remoteProjects;
+        saveStore(store);
+        return sendJson(res, 200, remoteProjects);
+      }
       return sendJson(res, 200, loadStore().projects);
     }
 

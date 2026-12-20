@@ -1,5 +1,21 @@
 {
-  "projects": [],
+  "projects": [
+    {
+      "id": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
+      "name": "Hyna Studio Website",
+      "repoUrl": "",
+      "localPath": "",
+      "language": "TypeScript",
+      "framework": "Web Application (Configure in Settings)",
+      "buildCommand": "",
+      "testCommand": "",
+      "health": "UNKNOWN",
+      "lastScanAt": null,
+      "monitoringEnabled": false,
+      "createdAt": "2026-12-20T10:04:49.605034+00:00",
+      "updatedAt": "2026-12-20T10:04:49.605034+00:00"
+    }
+  ],
   "errors": [],
   "incidents": [],
   "queue": [],
@@ -7,6 +23,36 @@
   "verifications": [],
   "gitRepositories": [],
   "logs": [
+    {
+      "id": "log-mxvt4865-y1a0",
+      "timestamp": "2026-12-20T12:13:04.733Z",
+      "actor": "operator",
+      "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
+      "projectName": "Hyna Studio Website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Removed project \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvt3x6e-04re",
+      "timestamp": "2026-12-20T12:12:50.486Z",
+      "actor": "operator",
+      "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
+      "projectName": "Hyna Studio Website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Removed project \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvt3vzq-ztmm",
+      "timestamp": "2026-12-20T12:12:48.950Z",
+      "actor": "operator",
+      "projectId": "6ed9f15e-870b-4e30-98a3-bd9bc5b9a485",
+      "projectName": "Hyna Studio Website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Removed project \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
     {
       "id": "log-mxvqe2ku-ueg0",
       "timestamp": "2026-12-20T10:56:45.198Z",
