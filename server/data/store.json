@@ -1,21 +1,5 @@
 {
-  "projects": [
-    {
-      "id": "proj-hyna-studio",
-      "name": "Hyna Studio Website",
-      "repoUrl": "",
-      "localPath": "",
-      "language": "TypeScript",
-      "framework": "Web Application (Configure in Settings)",
-      "buildCommand": "",
-      "testCommand": "",
-      "health": "UNKNOWN",
-      "lastScanAt": "2026-12-20T10:01:46.865Z",
-      "monitoringEnabled": false,
-      "createdAt": "2026-12-20T10:00:57.721Z",
-      "updatedAt": "2026-12-20T10:01:46.865Z"
-    }
-  ],
+  "projects": [],
   "errors": [],
   "incidents": [],
   "queue": [],
@@ -23,6 +7,26 @@
   "verifications": [],
   "gitRepositories": [],
   "logs": [
+    {
+      "id": "log-mxvqe2ku-ueg0",
+      "timestamp": "2026-12-20T10:56:45.198Z",
+      "actor": "operator",
+      "projectId": "proj-hyna-studio",
+      "projectName": "Hyna Studio Website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Removed project \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvqe14r-msgi",
+      "timestamp": "2026-12-20T10:56:43.323Z",
+      "actor": "operator",
+      "projectId": "proj-hyna-studio",
+      "projectName": "Hyna Studio Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
     {
       "id": "log-mxvofdkh-o9qv",
       "timestamp": "2026-12-20T10:01:46.865Z",

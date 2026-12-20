@@ -24,9 +24,14 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(baseUrl: string, path: string, options?: RequestInit): Promise<T> {
+async function request<T>(
+  baseUrl: string,
+  path: string,
+  options?: RequestInit,
+  timeoutMs = 5000
+): Promise<T> {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 5000);
+  const timeout = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${baseUrl}${path}`, {
       ...options,
@@ -37,7 +42,15 @@ async function request<T>(baseUrl: string, path: string, options?: RequestInit):
       },
     });
     if (!res.ok) {
-      throw new ApiError(`HTTP ${res.status}: ${res.statusText}`, res.status);
+      let detail = `HTTP ${res.status}: ${res.statusText}`;
+      try {
+        const body = (await res.json()) as { message?: string; error?: string };
+        if (body.message) detail = body.message;
+        else if (body.error) detail = body.error;
+      } catch {
+        // Ignore non-JSON error body
+      }
+      throw new ApiError(detail, res.status);
     }
     if (res.status === 204) {
       return undefined as T;
@@ -113,7 +126,7 @@ export const hygitApi = {
   },
 
   async connectAgent(baseUrl = DEFAULT_API_BASE): Promise<AgentStatus> {
-    return request(baseUrl, '/agent/connect', { method: 'POST' });
+    return request(baseUrl, '/agent/connect', { method: 'POST' }, 30000);
   },
 
   async disconnectAgent(baseUrl = DEFAULT_API_BASE): Promise<AgentStatus> {

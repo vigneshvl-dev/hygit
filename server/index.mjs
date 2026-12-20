@@ -2,7 +2,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -146,9 +150,10 @@ async function agentStatus() {
       failedCount: store.queue.filter((j) => j.state === 'FAILED').length,
       lastCommunicationAt: bridge.data.lastCommunicationAt || null,
       currentActivity:
-        bridge.data.connection === 'CONNECTED'
-          ? 'Connected to Antigravity Agent'
-          : 'Bridge online; awaiting Antigravity endpoint',
+        bridge.data.diagnosticSummary ||
+        (bridge.data.connection === 'CONNECTED'
+          ? 'Live Antigravity SDK session verified'
+          : bridge.data.lastFailureReason || 'Agent runtime idle; awaiting connection check'),
       queuePaused: false,
       bridgeEndpoint: BRIDGE_URL,
       message: bridge.data.lastFailureReason || null,
@@ -481,6 +486,9 @@ const server = http.createServer(async (req, res) => {
         severity: 'INFO',
       });
       saveStore(store);
+
+      // Dispatch asynchronously to Python Antigravity SDK Runtime without blocking HTTP response
+      void dispatchRepairJob(job.id);
       return sendJson(res, 201, job);
     }
 
@@ -499,6 +507,33 @@ const server = http.createServer(async (req, res) => {
     // Code Changes, Verification, Git, Logs, Settings
     if (method === 'GET' && pathname === '/api/v1/patches') {
       return sendJson(res, 200, loadStore().patches);
+    }
+
+    const patchDecisionMatch = pathname.match(
+      /^\/api\/v1\/patches\/([^/]+)\/(accept|reject|revise)$/
+    );
+    if (patchDecisionMatch && method === 'POST') {
+      const id = decodeURIComponent(patchDecisionMatch[1]);
+      const decision = patchDecisionMatch[2];
+      const store = loadStore();
+      const patch = store.patches.find((p) => p.id === id);
+      if (!patch) return sendJson(res, 404, { error: 'Patch not found' });
+      patch.status =
+        decision === 'accept'
+          ? 'ACCEPTED'
+          : decision === 'reject'
+            ? 'REJECTED'
+            : 'REVISION_REQUESTED';
+      appendLog(store, {
+        actor: 'operator',
+        projectId: patch.projectId,
+        projectName: patch.projectName,
+        eventType: decision === 'reject' ? 'PATCH_REJECTED' : 'PATCH_APPROVED',
+        details: `Patch ${patch.id} marked ${patch.status}.`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 200, patch);
     }
 
     if (method === 'GET' && pathname === '/api/v1/verifications') {
@@ -540,6 +575,128 @@ const server = http.createServer(async (req, res) => {
     });
   }
 });
+
+async function dispatchRepairJob(jobId) {
+  const store = loadStore();
+  const job = store.queue.find((j) => j.id === jobId);
+  if (!job || job.state === 'CANCELLED') return;
+
+  const project = store.projects.find((p) => p.id === job.projectId);
+  job.state = 'RUNNING';
+  job.attempts += 1;
+  job.assignedAgent = 'google.antigravity.Agent';
+  job.updatedAt = new Date().toISOString();
+  saveStore(store);
+
+  let worktreePath = null;
+  let workspaces = [];
+  if (project?.localPath && fs.existsSync(path.join(project.localPath, '.git'))) {
+    const wtRoot = path.join(os.tmpdir(), 'hygit-worktrees');
+    fs.mkdirSync(wtRoot, { recursive: true });
+    worktreePath = path.join(wtRoot, jobId);
+    try {
+      await execFileAsync(
+        'git',
+        ['worktree', 'add', '-b', `hygit-repair/${jobId}`, worktreePath],
+        { cwd: project.localPath }
+      );
+      workspaces = [worktreePath];
+    } catch {
+      worktreePath = null;
+    }
+  }
+
+  try {
+    const prompt = [
+      `Incident: ${job.incidentId}`,
+      `Project: ${job.projectName}`,
+      `Task: ${job.description}`,
+      worktreePath
+        ? `Isolated Git worktree: ${worktreePath}`
+        : 'No local Git worktree path configured; analyze and propose a solution.',
+    ].join('\n');
+
+    const res = await fetch(`${BRIDGE_URL}/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jobId, prompt, workspaces }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `Bridge returned HTTP ${res.status}`);
+    }
+
+    const updated = loadStore();
+    const target = updated.queue.find((j) => j.id === jobId);
+    if (target) {
+      target.state = 'COMPLETED';
+      target.updatedAt = new Date().toISOString();
+      target.errorMessage = null;
+    }
+
+    if (worktreePath) {
+      const { stdout: diffText } = await execFileAsync('git', ['diff'], {
+        cwd: worktreePath,
+      });
+      if (diffText.trim()) {
+        const addedLines = diffText
+          .split('\n')
+          .filter((l) => l.startsWith('+') && !l.startsWith('+++')).length;
+        const removedLines = diffText
+          .split('\n')
+          .filter((l) => l.startsWith('-') && !l.startsWith('---')).length;
+        updated.patches.unshift({
+          id: `patch-${Date.now().toString(36)}`,
+          incidentId: job.incidentId,
+          projectId: job.projectId,
+          projectName: job.projectName,
+          status: 'PENDING_REVIEW',
+          explanation: String(data.response || 'Proposed by Antigravity SDK.'),
+          createdAt: new Date().toISOString(),
+          addedLines,
+          removedLines,
+          files: [
+            {
+              path: worktreePath,
+              originalCode: '',
+              proposedCode: '',
+              diff: diffText,
+              addedLines,
+              removedLines,
+            },
+          ],
+        });
+      }
+    }
+
+    appendLog(updated, {
+      actor: 'antigravity-agent',
+      projectId: job.projectId,
+      projectName: job.projectName,
+      eventType: 'AGENT_RESPONSE',
+      details: `Job ${jobId} completed: ${String(data.response || '').slice(0, 140)}`,
+      severity: 'INFO',
+    });
+    saveStore(updated);
+  } catch (err) {
+    const updated = loadStore();
+    const target = updated.queue.find((j) => j.id === jobId);
+    if (target) {
+      target.state = 'FAILED';
+      target.errorMessage = err instanceof Error ? err.message : 'Agent execution failed';
+      target.updatedAt = new Date().toISOString();
+    }
+    appendLog(updated, {
+      actor: 'antigravity-agent',
+      projectId: job.projectId,
+      projectName: job.projectName,
+      eventType: 'AGENT_RESPONSE',
+      details: `Job ${jobId} failed: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      severity: 'HIGH',
+    });
+    saveStore(updated);
+  }
+}
 
 ensureStore();
 server.listen(PORT, HOST, () => {

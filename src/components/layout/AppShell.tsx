@@ -77,12 +77,29 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
-  const agentBadge =
-    agent.connection === 'CONNECTED'
-      ? { label: 'Agent Connected', tone: 'success' as const }
-      : agent.connection === 'CONNECTING'
-        ? { label: 'Agent Connecting', tone: 'warning' as const }
-        : { label: 'Integration Not Available', tone: 'neutral' as const };
+  const agentBadge = (() => {
+    switch (agent.connection) {
+      case 'CONNECTED':
+        return { label: 'Agent Connected', tone: 'success' as const };
+      case 'BUSY':
+        return { label: 'Agent Busy', tone: 'primary' as const };
+      case 'CONNECTING':
+        return { label: 'Agent Connecting', tone: 'warning' as const };
+      case 'AUTHENTICATION_ERROR':
+        return { label: 'Auth Error', tone: 'critical' as const };
+      case 'SDK_MISSING':
+        return { label: 'SDK Missing', tone: 'critical' as const };
+      case 'NOT_CONFIGURED':
+        return { label: 'Not Configured', tone: 'warning' as const };
+      case 'CONNECTION_ERROR':
+        return { label: 'Connection Error', tone: 'critical' as const };
+      case 'DISCONNECTED':
+      case 'OFFLINE':
+        return { label: 'Agent Disconnected', tone: 'warning' as const };
+      default:
+        return { label: 'Integration Not Available', tone: 'neutral' as const };
+    }
+  })();
 
   const systemBadge = connection.connected
     ? { label: 'System Online', tone: 'success' as const }

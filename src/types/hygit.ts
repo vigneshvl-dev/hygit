@@ -42,10 +42,16 @@ export type CheckResult = 'PASSED' | 'FAILED' | 'RUNNING' | 'NOT_RUN';
 export type ServiceStatus = 'ONLINE' | 'DEGRADED' | 'OFFLINE' | 'UNCONFIGURED';
 
 export type AgentConnectionStatus =
+  | 'NOT_CONFIGURED'
+  | 'SDK_MISSING'
+  | 'AUTHENTICATION_ERROR'
+  | 'CONNECTING'
   | 'CONNECTED'
+  | 'BUSY'
+  | 'OFFLINE'
+  | 'CONNECTION_ERROR'
   | 'DISCONNECTED'
-  | 'INTEGRATION_NOT_AVAILABLE'
-  | 'CONNECTING';
+  | 'INTEGRATION_NOT_AVAILABLE';
 
 export type JobState =
   | 'PENDING'

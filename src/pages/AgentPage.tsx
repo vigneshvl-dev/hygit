@@ -20,7 +20,8 @@ export function AgentPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const isConnected = agent.connection === 'CONNECTED';
+  const isConnected = agent.connection === 'CONNECTED' || agent.connection === 'BUSY';
+  const isBridgeOnline = agent.connection !== 'INTEGRATION_NOT_AVAILABLE' && agent.connection !== 'OFFLINE';
 
   const handleConnect = async () => {
     setBusy(true);
@@ -28,10 +29,13 @@ export function AgentPage() {
     try {
       await hygitApi.connectAgent(connection.apiBaseUrl);
       await refreshBackend();
-      setFeedback('Connection request sent to Local Agent Bridge.');
-    } catch {
+      setFeedback('Connected to Local Antigravity Agent Bridge.');
+    } catch (err) {
+      await refreshBackend();
       setFeedback(
-        'Integration Not Available — could not confirm connection with the Local Agent Bridge. Use human-assisted handoff mode below.'
+        err instanceof Error
+          ? `Connection failed: ${err.message}`
+          : 'Could not confirm connection with the Local Agent Bridge.'
       );
     } finally {
       setBusy(false);
@@ -126,17 +130,38 @@ export function AgentPage() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-hygit-warning" />
           <div className="text-xs">
             <div className="flex items-center gap-2 font-semibold text-hygit-text">
-              <span>Integration Not Available</span>
-              <StatusBadge label="Human-Assisted Handoff" tone="warning" />
+              <span>
+                {agent.connection === 'AUTHENTICATION_ERROR'
+                  ? 'Authentication Error'
+                  : agent.connection === 'SDK_MISSING'
+                    ? 'Antigravity SDK Missing'
+                    : agent.connection === 'NOT_CONFIGURED'
+                      ? 'API Key Not Configured'
+                      : agent.connection === 'CONNECTION_ERROR'
+                        ? 'Agent Connection Error'
+                        : isBridgeOnline
+                          ? 'Bridge Online — Agent Disconnected'
+                          : 'Integration Not Available'}
+              </span>
+              <StatusBadge
+                label={agent.connection.replaceAll('_', ' ')}
+                tone={
+                  agent.connection === 'AUTHENTICATION_ERROR' ||
+                  agent.connection === 'SDK_MISSING' ||
+                  agent.connection === 'CONNECTION_ERROR'
+                    ? 'critical'
+                    : 'warning'
+                }
+              />
             </div>
             <p className="mt-1 text-hygit-muted">
-              HYGIT never displays a connected status unless the Local Agent Bridge confirms it.
-              Tasks submitted below will be stored for human-assisted handoff until the bridge is online at{' '}
-              <code className="rounded bg-hygit-elevated px-1 py-0.5 font-mono text-[11px] text-hygit-text">
-                {agent.bridgeEndpoint}
-              </code>
-              .
+              {agent.currentActivity || agent.message || 'Awaiting connection check.'}
             </p>
+            {agent.message && agent.message !== agent.currentActivity && (
+              <p className="mt-1.5 break-all font-mono text-[11px] text-hygit-critical">
+                {agent.message}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -150,9 +175,19 @@ export function AgentPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           label="Agent Connection"
-          value={isConnected ? 'Connected' : 'Not Available'}
+          value={agent.connection.replaceAll('_', ' ')}
           hint={agent.integrationMode.replaceAll('_', ' ')}
-          tone={isConnected ? 'success' : 'neutral'}
+          tone={
+            isConnected
+              ? 'success'
+              : agent.connection === 'AUTHENTICATION_ERROR' ||
+                  agent.connection === 'SDK_MISSING' ||
+                  agent.connection === 'CONNECTION_ERROR'
+                ? 'critical'
+                : isBridgeOnline
+                  ? 'warning'
+                  : 'neutral'
+          }
           icon={<Bot className="h-4 w-4" />}
         />
         <MetricCard label="Pending Tasks" value={agent.pendingCount} />
