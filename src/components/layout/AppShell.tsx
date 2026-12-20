@@ -1,0 +1,279 @@
+import React, { useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  Bell,
+  Bot,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  FolderGit2,
+  GitBranch,
+  GitPullRequest,
+  LayoutDashboard,
+  ListChecks,
+  Menu,
+  RefreshCw,
+  ScrollText,
+  Settings,
+  ShieldAlert,
+  User,
+  X,
+} from 'lucide-react';
+import { useHygit } from '../../context/HygitContext';
+import type { NavSection } from '../../types/hygit';
+import { DisconnectedBanner, StatusBadge } from '../ui/Primitives';
+
+interface NavItem {
+  id: NavSection;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'projects', label: 'Projects', icon: FolderGit2 },
+  { id: 'errors', label: 'Error Monitoring', icon: AlertTriangle },
+  { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+  { id: 'agent', label: 'AI Repair Agent', icon: Bot },
+  { id: 'queue', label: 'Repair Queue', icon: ListChecks },
+  { id: 'changes', label: 'Code Changes', icon: GitPullRequest },
+  { id: 'verification', label: 'Verification', icon: CheckCircle2 },
+  { id: 'git', label: 'Git Integration', icon: GitBranch },
+  { id: 'health', label: 'System Health', icon: Activity },
+  { id: 'logs', label: 'Activity Logs', icon: ScrollText },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
+
+export function AppShell({
+  active,
+  onNavigate,
+  children,
+}: {
+  active: NavSection;
+  onNavigate: (section: NavSection) => void;
+  children: React.ReactNode;
+}) {
+  const { connection, agent, logs, refreshBackend } = useHygit();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+
+  const agentBadge =
+    agent.connection === 'CONNECTED'
+      ? { label: 'Agent Connected', tone: 'success' as const }
+      : agent.connection === 'CONNECTING'
+        ? { label: 'Agent Connecting', tone: 'warning' as const }
+        : { label: 'Integration Not Available', tone: 'neutral' as const };
+
+  const systemBadge = connection.connected
+    ? { label: 'System Online', tone: 'success' as const }
+    : { label: 'Backend Offline', tone: 'critical' as const };
+
+  const recentNotifs = logs.slice(0, 5);
+
+  const renderNav = (onSelect?: () => void) => (
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
+      {NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const isActive = active === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => {
+              onNavigate(item.id);
+              onSelect?.();
+            }}
+            title={collapsed ? item.label : undefined}
+            className={`flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
+              isActive
+                ? 'bg-hygit-primary/10 text-hygit-primary'
+                : 'text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text'
+            }`}
+          >
+            <Icon className="h-4 w-4 shrink-0" />
+            {!collapsed && <span className="truncate">{item.label}</span>}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-hygit-bg text-hygit-text">
+      {/* Desktop Sidebar */}
+      <aside
+        className={`hidden shrink-0 flex-col border-r border-hygit-border bg-hygit-sidebar transition-all duration-150 md:flex ${
+          collapsed ? 'w-16' : 'w-60'
+        }`}
+      >
+        <div className="flex h-14 items-center justify-between border-b border-hygit-border px-3.5">
+          {!collapsed && (
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 items-center justify-center rounded border border-hygit-primary/40 bg-hygit-primary/10 font-mono text-xs font-bold text-hygit-primary">
+                HY
+              </div>
+              <div className="leading-tight">
+                <div className="text-sm font-semibold tracking-wider text-hygit-text">
+                  HYGIT
+                </div>
+                <div className="text-[10px] text-hygit-muted">Self-Healing Engine</div>
+              </div>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="rounded p-1 text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+        {renderNav()}
+        {!collapsed && (
+          <div className="border-t border-hygit-border px-4 py-3 text-[11px] text-hygit-muted">
+            Detect. Diagnose. Repair. Verify. Recover.
+          </div>
+        )}
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/60"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative flex w-64 flex-col border-r border-hygit-border bg-hygit-sidebar">
+            <div className="flex h-14 items-center justify-between border-b border-hygit-border px-4">
+              <span className="text-sm font-semibold tracking-wider">HYGIT</span>
+              <button
+                type="button"
+                onClick={() => setMobileOpen(false)}
+                className="rounded p-1 text-hygit-muted hover:text-hygit-text"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {renderNav(() => setMobileOpen(false))}
+          </aside>
+        </div>
+      )}
+
+      {/* Main area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-hygit-border bg-hygit-sidebar px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              className="rounded p-1.5 text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text md:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <span className="text-sm font-semibold tracking-wider md:hidden">
+              HYGIT
+            </span>
+            <div className="hidden items-center gap-2 sm:flex">
+              <StatusBadge label={systemBadge.label} tone={systemBadge.tone} dot />
+              <StatusBadge label={agentBadge.label} tone={agentBadge.tone} dot />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => void refreshBackend()}
+              title="Refresh backend status"
+              className="rounded border border-hygit-border bg-hygit-card p-1.5 text-hygit-muted hover:border-hygit-primary/50 hover:text-hygit-text"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${connection.checking ? 'animate-spin' : ''}`}
+              />
+            </button>
+
+            <span className="hidden rounded border border-hygit-border bg-hygit-elevated px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-hygit-muted sm:inline-block">
+              {connection.environment}
+            </span>
+
+            {/* Notification center */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setNotifOpen((o) => !o)}
+                aria-label="Notifications"
+                className="relative rounded border border-hygit-border bg-hygit-card p-1.5 text-hygit-muted hover:text-hygit-text"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                {recentNotifs.length > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-hygit-primary" />
+                )}
+              </button>
+              {notifOpen && (
+                <div className="absolute right-0 z-40 mt-2 w-72 rounded-lg border border-hygit-border bg-hygit-card shadow-xl">
+                  <div className="flex items-center justify-between border-b border-hygit-border px-3 py-2">
+                    <span className="text-xs font-semibold">Notifications</span>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[11px] text-hygit-muted hover:text-hygit-text"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div className="max-h-64 divide-y divide-hygit-border overflow-y-auto">
+                    {recentNotifs.length === 0 ? (
+                      <div className="px-3 py-6 text-center text-xs text-hygit-muted">
+                        No recent events.
+                      </div>
+                    ) : (
+                      recentNotifs.map((n) => (
+                        <div key={n.id} className="px-3 py-2.5 text-xs">
+                          <div className="font-medium text-hygit-text">
+                            {n.eventType.replaceAll('_', ' ')}
+                          </div>
+                          <div className="mt-0.5 text-hygit-muted">{n.details}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 border-l border-hygit-border pl-2 sm:pl-3">
+              <div className="flex h-7 w-7 items-center justify-center rounded-full border border-hygit-border bg-hygit-elevated text-hygit-muted">
+                <User className="h-3.5 w-3.5" />
+              </div>
+              <span className="hidden text-xs font-medium text-hygit-text lg:inline">
+                Operator
+              </span>
+            </div>
+          </div>
+        </header>
+
+        {/* Scrollable Content */}
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <div className="mx-auto max-w-7xl">
+            {!connection.connected && (
+              <DisconnectedBanner
+                apiBaseUrl={connection.apiBaseUrl}
+                onRetry={() => void refreshBackend()}
+                checking={connection.checking}
+              />
+            )}
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
