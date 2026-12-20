@@ -14,10 +14,14 @@ const LIFECYCLE_STATES: IncidentState[] = [
   'DETECTED',
   'DIAGNOSING',
   'REPAIR_REQUESTED',
+  'REPAIRING',
   'REPAIR_PROPOSED',
-  'AWAITING_VERIFICATION',
+  'VERIFYING',
   'VERIFIED',
+  'AWAITING_APPROVAL',
+  'APPROVED',
   'REJECTED',
+  'FAILED',
   'ROLLED_BACK',
   'HUMAN_REVIEW_REQUIRED',
 ];
@@ -86,7 +90,13 @@ export function IncidentsPage() {
                   </span>
                   <StatusBadge
                     label={inc.status.replaceAll('_', ' ')}
-                    tone={inc.status === 'VERIFIED' ? 'success' : 'primary'}
+                    tone={
+                      inc.status === 'VERIFIED' || inc.status === 'APPROVED'
+                        ? 'success'
+                        : inc.status === 'FAILED' || inc.status === 'REJECTED'
+                          ? 'critical'
+                          : 'primary'
+                    }
                   />
                 </div>
                 <div className="mt-1.5 text-xs font-medium text-hygit-text">

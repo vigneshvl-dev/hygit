@@ -3,3 +3,5 @@
 .venv/
 server/data/
 server/logs/
+__pycache__/
+*.pyc

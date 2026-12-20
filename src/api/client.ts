@@ -9,8 +9,10 @@ import type {
   Incident,
   Project,
   RepairJob,
+  ScanResponse,
   SystemHealthSnapshot,
   VerificationRun,
+  WorkspaceScan,
 } from '../types/hygit';
 
 const DEFAULT_API_BASE = import.meta.env.VITE_HYGIT_API_URL || 'http://127.0.0.1:4000/api/v1';
@@ -107,10 +109,14 @@ export const hygitApi = {
     });
   },
 
-  async scanProject(id: string, baseUrl = DEFAULT_API_BASE): Promise<{ accepted: boolean }> {
+  async getScans(baseUrl = DEFAULT_API_BASE): Promise<WorkspaceScan[]> {
+    return request(baseUrl, '/scans');
+  },
+
+  async scanProject(id: string, baseUrl = DEFAULT_API_BASE): Promise<ScanResponse> {
     return request(baseUrl, `/projects/${encodeURIComponent(id)}/scan`, {
       method: 'POST',
-    });
+    }, 65000);
   },
 
   async getErrors(baseUrl = DEFAULT_API_BASE): Promise<DetectedError[]> {

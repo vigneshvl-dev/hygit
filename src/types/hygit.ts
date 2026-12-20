@@ -18,10 +18,15 @@ export type IncidentState =
   | 'DETECTED'
   | 'DIAGNOSING'
   | 'REPAIR_REQUESTED'
+  | 'REPAIRING'
   | 'REPAIR_PROPOSED'
   | 'AWAITING_VERIFICATION'
+  | 'VERIFYING'
   | 'VERIFIED'
+  | 'AWAITING_APPROVAL'
+  | 'APPROVED'
   | 'REJECTED'
+  | 'FAILED'
   | 'ROLLED_BACK'
   | 'HUMAN_REVIEW_REQUIRED';
 
@@ -284,6 +289,7 @@ export interface HygitSettings {
     notifyOnPatchReady: boolean;
   };
   agent: {
+    autoRepairEnabled: boolean;
     integrationMode: 'LOCAL_BRIDGE' | 'HUMAN_HANDOFF';
     bridgeUrl: string;
     taskTimeoutSeconds: number;
@@ -310,4 +316,37 @@ export interface BackendConnectionState {
   environment: 'local' | 'development' | 'staging' | 'production';
   lastCheckedAt: string | null;
   error: string | null;
+}
+
+export interface ScanCheckItem {
+  id: string;
+  name: string;
+  result: CheckResult;
+  command: string;
+  executedAt: string | null;
+  durationMs: number | null;
+  output: string | null;
+  failureDetails: string | null;
+}
+
+export interface WorkspaceScan {
+  id: string;
+  projectId: string;
+  projectName: string;
+  status: 'COMPLETED' | 'COMPLETED_WITH_FINDINGS' | 'FAILED' | 'RUNNING';
+  health: Project['health'];
+  startedAt: string;
+  completedAt: string;
+  errorsFound: number;
+  checks: ScanCheckItem[];
+}
+
+export interface ScanResponse {
+  accepted: boolean;
+  projectId: string;
+  scan: WorkspaceScan;
+  project: Project;
+  errors: DetectedError[];
+  incidents: Incident[];
+  verification: VerificationRun;
 }

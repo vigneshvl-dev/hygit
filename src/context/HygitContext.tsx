@@ -25,8 +25,10 @@ import type {
   Incident,
   Project,
   RepairJob,
+  ScanResponse,
   SystemHealthSnapshot,
   VerificationRun,
+  WorkspaceScan,
 } from '../types/hygit';
 
 const STORAGE_PROJECTS = 'hygit.projects.v1';
@@ -46,6 +48,8 @@ function loadJson<T>(key: string, fallback: T): T {
 interface HygitContextValue {
   connection: BackendConnectionState;
   projects: Project[];
+  scans: WorkspaceScan[];
+  scanningIds: string[];
   errors: DetectedError[];
   incidents: Incident[];
   agent: AgentStatus;
@@ -63,7 +67,7 @@ interface HygitContextValue {
   ) => Promise<Project>;
   updateProject: (id: string, patch: Partial<Project>) => Promise<void>;
   removeProject: (id: string) => Promise<void>;
-  scanProject: (id: string) => Promise<void>;
+  scanProject: (id: string) => Promise<ScanResponse>;
   createRepairJob: (payload: {
     incidentId: string;
     projectId: string;
@@ -95,6 +99,8 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
   );
 
   const [errors, setErrors] = useState<DetectedError[]>([]);
+  const [scans, setScans] = useState<WorkspaceScan[]>([]);
+  const [scanningIds, setScanningIds] = useState<string[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [agent, setAgent] = useState<AgentStatus>(DEFAULT_AGENT_STATUS);
   const [queue, setQueue] = useState<RepairJob[]>([]);
@@ -159,6 +165,7 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
         healthRes,
         trendRes,
         projectsRes,
+        scansRes,
         errorsRes,
         incidentsRes,
         agentRes,
@@ -171,6 +178,7 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
         hygitApi.getSystemHealth(baseUrl),
         hygitApi.getErrorTrend(baseUrl),
         hygitApi.getProjects(baseUrl),
+        hygitApi.getScans(baseUrl),
         hygitApi.getErrors(baseUrl),
         hygitApi.getIncidents(baseUrl),
         hygitApi.getAgentStatus(baseUrl),
@@ -184,6 +192,7 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
       if (healthRes.status === 'fulfilled') setSystemHealth(healthRes.value);
       if (trendRes.status === 'fulfilled') setErrorTrend(trendRes.value);
       if (projectsRes.status === 'fulfilled') setProjects(projectsRes.value);
+      if (scansRes.status === 'fulfilled') setScans(scansRes.value);
       if (errorsRes.status === 'fulfilled') setErrors(errorsRes.value);
       if (incidentsRes.status === 'fulfilled') setIncidents(incidentsRes.value);
       if (agentRes.status === 'fulfilled') setAgent(agentRes.value);
@@ -284,41 +293,70 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
 
   const removeProject = useCallback(
     async (id: string) => {
-      const target = projects.find((p) => p.id === id);
       if (connection.connected) {
         await hygitApi.deleteProject(id, connection.apiBaseUrl);
       }
       setProjects((prev) => prev.filter((p) => p.id !== id));
-      appendLocalLog({
-        actor: 'local-user',
-        projectId: id,
-        projectName: target?.name || null,
-        eventType: 'PROJECT_UPDATED',
-        details: `Removed project "${target?.name || id}" from registry.`,
-        severity: 'INFO',
-      });
+      setScans((prev) => prev.filter((s) => s.projectId !== id));
+      setErrors((prev) => prev.filter((e) => e.projectId !== id));
+      setIncidents((prev) => prev.filter((i) => i.projectId !== id));
+      setQueue((prev) => prev.filter((j) => j.projectId !== id));
+      setPatches((prev) => prev.filter((p) => p.projectId !== id));
+      setVerifications((prev) => prev.filter((v) => v.projectId !== id));
+      setGitStates((prev) => prev.filter((g) => g.projectId !== id));
+      setLogs((prev) => prev.filter((l) => l.projectId !== id));
     },
-    [appendLocalLog, connection.apiBaseUrl, connection.connected, projects]
+    [connection.apiBaseUrl, connection.connected]
   );
 
   const scanProject = useCallback(
-    async (id: string) => {
+    async (id: string): Promise<ScanResponse> => {
       const target = projects.find((p) => p.id === id);
       if (!connection.connected) {
+        const msg = `Cannot scan "${target?.name || id}" because HYGIT backend is disconnected.`;
         appendLocalLog({
           actor: 'local-user',
           projectId: id,
           projectName: target?.name || null,
           eventType: 'SYSTEM',
-          details: `Scan requested for "${target?.name || id}" but HYGIT backend is disconnected.`,
+          details: msg,
           severity: 'MEDIUM',
         });
-        return;
+        throw new Error(msg);
       }
-      await hygitApi.scanProject(id, connection.apiBaseUrl);
-      await refreshBackend();
+      if (scanningIds.includes(id)) {
+        throw new Error(`Scan already in progress for "${target?.name || id}".`);
+      }
+
+      setScanningIds((prev) => [...prev, id]);
+      try {
+        const res = await hygitApi.scanProject(id, connection.apiBaseUrl);
+        setProjects((prev) =>
+          prev.map((p) => (p.id === id ? res.project : p))
+        );
+        setScans((prev) => [res.scan, ...prev]);
+        setErrors((prev) => [
+          ...res.errors,
+          ...prev.filter((e) => e.projectId !== id),
+        ]);
+        if (res.incidents.length > 0) {
+          setIncidents((prev) => [...res.incidents, ...prev]);
+        }
+        setVerifications((prev) => [res.verification, ...prev]);
+        void refreshBackend(true);
+        return res;
+      } finally {
+        setScanningIds((prev) => prev.filter((item) => item !== id));
+      }
     },
-    [appendLocalLog, connection.apiBaseUrl, connection.connected, projects, refreshBackend]
+    [
+      appendLocalLog,
+      connection.apiBaseUrl,
+      connection.connected,
+      projects,
+      refreshBackend,
+      scanningIds,
+    ]
   );
 
   const createRepairJob = useCallback(
@@ -390,9 +428,10 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
           connection.apiBaseUrl
         );
         setPatches((prev) => prev.map((p) => (p.id === id ? updated : p)));
+        void refreshBackend(true);
       }
     },
-    [connection.apiBaseUrl, connection.connected]
+    [connection.apiBaseUrl, connection.connected, refreshBackend]
   );
 
   const updateSettings = useCallback(
@@ -421,6 +460,8 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
     () => ({
       connection,
       projects,
+      scans,
+      scanningIds,
       errors,
       incidents,
       agent,
@@ -447,6 +488,8 @@ export function HygitProvider({ children }: { children: React.ReactNode }) {
     [
       connection,
       projects,
+      scans,
+      scanningIds,
       errors,
       incidents,
       agent,

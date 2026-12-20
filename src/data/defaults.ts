@@ -54,6 +54,7 @@ export const DEFAULT_SETTINGS: HygitSettings = {
     notifyOnPatchReady: true,
   },
   agent: {
+    autoRepairEnabled: true,
     integrationMode: 'LOCAL_BRIDGE',
     bridgeUrl: 'http://127.0.0.1:4000/api/v1',
     taskTimeoutSeconds: 300,

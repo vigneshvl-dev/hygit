@@ -107,7 +107,18 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-async def invoke_agent(prompt: str, workspaces: list[str] | None = None) -> str:
+def redact_secrets(text: str) -> str:
+    key = get_api_key()
+    if key and key in text:
+        text = text.replace(key, "[REDACTED_API_KEY]")
+    return text
+
+
+async def invoke_agent(
+    prompt: str,
+    workspaces: list[str] | None = None,
+    timeout_seconds: int = 180,
+) -> str:
     if not SDK_INSTALLED:
         raise RuntimeError(f"google-antigravity SDK not installed: {SDK_IMPORT_ERROR}")
     api_key = get_api_key()
@@ -120,16 +131,20 @@ async def invoke_agent(prompt: str, workspaces: list[str] | None = None) -> str:
         model=AGENT_MODEL,
         system_instructions=(
             "You are the HYGIT autonomous software repair engineer. "
-            "Investigate defects carefully, make minimal safe fixes inside the assigned worktree, "
-            "and never merge or deploy changes."
+            "Investigate defects carefully inside the assigned worktree, make minimal safe fixes, "
+            "never execute destructive shell commands, and never merge or deploy changes."
         ),
         api_key=api_key,
         workspaces=workspaces or None,
     )
-    async with Agent(config) as agent:
-        STATE["sdkInitialized"] = True
-        response = await agent.chat(prompt)
-        return await response.text()
+
+    async def _run() -> str:
+        async with Agent(config) as agent:
+            STATE["sdkInitialized"] = True
+            response = await agent.chat(prompt)
+            return await response.text()
+
+    return await asyncio.wait_for(_run(), timeout=max(15, int(timeout_seconds)))
 
 
 def run_probe(prompt: str = "Reply with: HYGIT ANTIGRAVITY CONNECTION SUCCESSFUL") -> bool:
@@ -206,6 +221,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             job_id = body.get("jobId")
             prompt = body.get("prompt", "")
             workspaces = body.get("workspaces") or None
+            timeout_seconds = int(body.get("timeoutSeconds") or 180)
             if not prompt:
                 self._send(400, {"error": "prompt is required"})
                 return
@@ -214,7 +230,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
             STATE["availability"] = "BUSY"
             STATE["diagnosticSummary"] = f"Executing repair job {job_id}"
             try:
-                text = asyncio.run(invoke_agent(prompt, workspaces=workspaces))
+                text = asyncio.run(
+                    invoke_agent(
+                        prompt,
+                        workspaces=workspaces,
+                        timeout_seconds=timeout_seconds,
+                    )
+                )
                 STATE["connection"] = "CONNECTED"
                 STATE["availability"] = "AVAILABLE"
                 STATE["lastCommunicationAt"] = now_iso()
@@ -223,7 +245,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 STATE["lastResponse"] = text
                 self._send(200, {"ok": True, "jobId": job_id, "response": text})
             except Exception as exc:
-                err_str = str(exc)
+                err_str = redact_secrets(str(exc) or exc.__class__.__name__)
                 status, summary = classify_error(err_str)
                 STATE["connection"] = status
                 STATE["availability"] = "UNAVAILABLE"
@@ -233,6 +255,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._send(500, {"ok": False, "jobId": job_id, "error": err_str})
             finally:
                 STATE["activeTaskId"] = None
+            return
+
+        if self.path == "/cancel":
+            STATE["activeTaskId"] = None
+            STATE["connection"] = "CONNECTED" if STATE["sdkInitialized"] else initial_connection()
+            STATE["availability"] = "AVAILABLE" if STATE["sdkInitialized"] else "UNAVAILABLE"
+            STATE["diagnosticSummary"] = "Active task cancelled by operator"
+            self._send(200, dict(STATE))
             return
 
         if self.path == "/disconnect":

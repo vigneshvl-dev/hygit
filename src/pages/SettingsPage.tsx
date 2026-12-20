@@ -184,6 +184,43 @@ export function SettingsPage() {
                 className="w-full rounded border border-hygit-border bg-hygit-bg px-3 py-2 text-hygit-text focus:border-hygit-primary focus:outline-none"
               />
             </div>
+            <div>
+              <label className="mb-1 block text-hygit-muted">Max Retries</label>
+              <input
+                type="number"
+                min={0}
+                max={5}
+                value={draft.agent.maxRetries}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    agent: {
+                      ...draft.agent,
+                      maxRetries: Number(e.target.value) || 0,
+                    },
+                  })
+                }
+                className="w-full rounded border border-hygit-border bg-hygit-bg px-3 py-2 text-hygit-text focus:border-hygit-primary focus:outline-none"
+              />
+            </div>
+          </div>
+          <div className="mt-4 text-xs">
+            <label className="flex items-center gap-2 font-medium text-hygit-text">
+              <input
+                type="checkbox"
+                checked={draft.agent.autoRepairEnabled}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    agent: {
+                      ...draft.agent,
+                      autoRepairEnabled: e.target.checked,
+                    },
+                  })
+                }
+              />
+              Auto Repair (automatically dispatch eligible detected incidents to Antigravity)
+            </label>
           </div>
         </Panel>
 

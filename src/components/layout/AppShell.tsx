@@ -158,7 +158,7 @@ export function AppShell({
           {!collapsed && (
             <div className="flex items-center gap-3">
               <img
-                src="/hygit-logo.jpg"
+                src={`${import.meta.env.BASE_URL}hygit-logo.jpg`}
                 alt="HYGIT Logo"
                 className="h-[42px] w-[42px] rounded-[14px] object-cover shadow-sm"
               />

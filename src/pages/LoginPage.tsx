@@ -12,7 +12,7 @@ export function LoginPage({
     setError(null);
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    const redirectTo = window.location.origin;
+    const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL}`;
 
     if (supabaseUrl) {
       window.location.href = `${supabaseUrl.replace(/\/$/, '')}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
@@ -65,7 +65,7 @@ export function LoginPage({
         >
           <div className="flex items-center gap-3">
             <img
-              src="/hygit-logo.jpg"
+              src={`${import.meta.env.BASE_URL}hygit-logo.jpg`}
               alt="HYGIT Logo"
               className="h-9 w-9 rounded-full border border-white/30 object-cover shadow-sm"
             />

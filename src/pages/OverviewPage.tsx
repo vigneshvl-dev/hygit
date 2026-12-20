@@ -49,10 +49,12 @@ export function OverviewPage({ onNavigate }: { onNavigate: (s: NavSection) => vo
 
   const activeProjects = projects.filter((p) => p.monitoringEnabled).length;
   const openIncidents = incidents.filter(
-    (i) => !['VERIFIED', 'REJECTED', 'ROLLED_BACK'].includes(i.status)
+    (i) => !['VERIFIED', 'AWAITING_APPROVAL', 'APPROVED', 'REJECTED', 'ROLLED_BACK'].includes(i.status)
   ).length;
   const repairsInProgress = queue.filter((j) => j.state === 'RUNNING').length;
-  const verifiedRepairs = incidents.filter((i) => i.status === 'VERIFIED').length;
+  const verifiedRepairs = incidents.filter((i) =>
+    ['VERIFIED', 'AWAITING_APPROVAL', 'APPROVED'].includes(i.status)
+  ).length;
   const failedRepairs = queue.filter((j) => j.state === 'FAILED').length;
 
   return (

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
+  CheckCircle2,
   FolderGit2,
+  Loader2,
   Pencil,
   Play,
   Plus,
@@ -41,8 +44,15 @@ const EMPTY_FORM: FormState = {
 };
 
 export function ProjectsPage() {
-  const { projects, addProject, updateProject, removeProject, scanProject } =
-    useHygit();
+  const {
+    projects,
+    scans,
+    scanningIds,
+    addProject,
+    updateProject,
+    removeProject,
+    scanProject,
+  } = useHygit();
   const [selectedId, setSelectedId] = useState<string | null>(
     projects[0]?.id || null
   );
@@ -50,8 +60,40 @@ export function ProjectsPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<{
+    tone: 'success' | 'error' | 'warning';
+    text: string;
+  } | null>(null);
 
-  const selected = projects.find((p) => p.id === selectedId) || null;
+  const selected = projects.find((p) => p.id === selectedId) || projects[0] || null;
+  const projectScans = selected
+    ? scans.filter((s) => s.projectId === selected.id)
+    : [];
+  const latestScan = projectScans[0] || null;
+
+  const handleScan = async (p: Project) => {
+    setSelectedId(p.id);
+    setScanNotice(null);
+    try {
+      const res = await scanProject(p.id);
+      if (res.scan.errorsFound > 0) {
+        setScanNotice({
+          tone: 'warning',
+          text: `Scan completed for "${p.name}": ${res.scan.errorsFound} error(s) found — health set to ${res.scan.health}.`,
+        });
+      } else {
+        setScanNotice({
+          tone: 'success',
+          text: `Scan completed for "${p.name}": 0 errors found — health is ${res.scan.health}.`,
+        });
+      }
+    } catch (err) {
+      setScanNotice({
+        tone: 'error',
+        text: err instanceof Error ? err.message : `Scan failed for "${p.name}".`,
+      });
+    }
+  };
 
   const openAdd = () => {
     setEditingId(null);
@@ -107,6 +149,34 @@ export function ProjectsPage() {
           </button>
         }
       />
+
+      {scanNotice && (
+        <div
+          className={`mb-5 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs ${
+            scanNotice.tone === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : scanNotice.tone === 'warning'
+                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-medium">
+            {scanNotice.tone === 'success' ? (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            ) : (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            )}
+            <span>{scanNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScanNotice(null)}
+            className="text-[11px] font-semibold opacity-70 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {projects.length === 0 ? (
         <EmptyState
@@ -186,11 +256,16 @@ export function ProjectsPage() {
                           <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
-                              title="Scan Project"
-                              onClick={() => void scanProject(p.id)}
-                              className="rounded border border-hygit-border bg-hygit-bg p-1.5 text-hygit-muted hover:text-hygit-primary"
+                              title={scanningIds.includes(p.id) ? 'Scanning…' : 'Scan Project'}
+                              disabled={scanningIds.includes(p.id)}
+                              onClick={() => void handleScan(p)}
+                              className="rounded border border-hygit-border bg-hygit-bg p-1.5 text-hygit-muted hover:text-hygit-primary disabled:opacity-50"
                             >
-                              <Play className="h-3 w-3" />
+                              {scanningIds.includes(p.id) ? (
+                                <Loader2 className="h-3 w-3 animate-spin text-hygit-primary" />
+                              ) : (
+                                <Play className="h-3 w-3" />
+                              )}
                             </button>
                             <button
                               type="button"
@@ -294,12 +369,65 @@ export function ProjectsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void scanProject(selected.id)}
-                      className="flex-1 rounded border border-hygit-primary/40 bg-hygit-primary/10 px-3 py-1.5 text-xs font-medium text-hygit-primary hover:bg-hygit-primary/20"
+                      disabled={scanningIds.includes(selected.id)}
+                      onClick={() => void handleScan(selected)}
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-hygit-primary/40 bg-hygit-primary/10 px-3 py-1.5 text-xs font-medium text-hygit-primary hover:bg-hygit-primary/20 disabled:opacity-50"
                     >
-                      Scan Project
+                      {scanningIds.includes(selected.id) && (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      )}
+                      {scanningIds.includes(selected.id) ? 'Scanning…' : 'Scan Project'}
                     </button>
                   </div>
+
+                  {latestScan && (
+                    <div className="mt-4 border-t border-hygit-border pt-3">
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="font-semibold text-hygit-text">
+                          Latest Scan ({latestScan.errorsFound} finding{latestScan.errorsFound === 1 ? '' : 's'})
+                        </span>
+                        <StatusBadge
+                          label={latestScan.status.replaceAll('_', ' ')}
+                          tone={latestScan.errorsFound > 0 ? 'warning' : 'success'}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        {latestScan.checks.map((c) => (
+                          <div
+                            key={c.id}
+                            className="rounded-lg border border-hygit-border bg-hygit-bg p-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-hygit-text">{c.name}</span>
+                              <StatusBadge
+                                label={c.result}
+                                tone={
+                                  c.result === 'PASSED'
+                                    ? 'success'
+                                    : c.result === 'FAILED'
+                                      ? 'critical'
+                                      : 'neutral'
+                                }
+                              />
+                            </div>
+                            <div className="mt-1 font-mono text-[10px] text-hygit-muted">
+                              {c.command} {c.durationMs !== null ? `• ${c.durationMs}ms` : ''}
+                            </div>
+                            {(c.failureDetails || c.output) && (
+                              <div className="mt-1 whitespace-pre-wrap break-words text-[11px] text-hygit-muted">
+                                {c.failureDetails || c.output}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                      {projectScans.length > 1 && (
+                        <div className="mt-3 text-[11px] text-hygit-muted">
+                          Total recorded scans: {projectScans.length}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </Panel>

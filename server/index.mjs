@@ -5,8 +5,10 @@ import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { runProjectScan } from './scanner.mjs';
 
 const execFileAsync = promisify(execFile);
+const activeScans = new Set();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
@@ -33,6 +35,7 @@ const STARTED_AT = Date.now();
 
 const DEFAULT_STORE = {
   projects: [],
+  scans: [],
   errors: [],
   incidents: [],
   queue: [],
@@ -50,6 +53,7 @@ const DEFAULT_STORE = {
       notifyOnPatchReady: true,
     },
     agent: {
+      autoRepairEnabled: true,
       integrationMode: 'LOCAL_BRIDGE',
       bridgeUrl: `http://${HOST}:${PORT}/api/v1`,
       taskTimeoutSeconds: 300,
@@ -257,6 +261,7 @@ async function updateSupabaseProject(id, body) {
   if (body.testCommand !== undefined) patch.test_command = body.testCommand;
   if (body.monitoringEnabled !== undefined) patch.monitoring_enabled = body.monitoringEnabled;
   if (body.health !== undefined) patch.health = body.health;
+  if (body.lastScanAt !== undefined) patch.last_scan_at = body.lastScanAt;
   const res = await fetch(`${cfg.url}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',
     headers: {
@@ -275,6 +280,13 @@ async function updateSupabaseProject(id, body) {
 async function deleteSupabaseProject(id) {
   const cfg = supabaseConfig();
   if (!cfg) return false;
+  await fetch(
+    `${cfg.url}/rest/v1/activity_logs?project_id=eq.${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
+    }
+  ).catch(() => {});
   const res = await fetch(`${cfg.url}/rest/v1/projects?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}` },
@@ -421,7 +433,29 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'GET' && pathname === '/api/v1/metrics/error-trend') {
-      return sendJson(res, 200, []);
+      const store = loadStore();
+      const byDay = new Map();
+      for (const err of store.errors || []) {
+        const day = (err.lastDetectedAt || err.firstDetectedAt || '').slice(0, 10);
+        if (!day) continue;
+        const cur = byDay.get(day) || { date: day, detected: 0, resolved: 0 };
+        cur.detected += err.occurrenceCount || 1;
+        byDay.set(day, cur);
+      }
+      for (const inc of store.incidents || []) {
+        const day = (inc.detectedAt || '').slice(0, 10);
+        if (!day) continue;
+        const cur = byDay.get(day) || { date: day, detected: 0, resolved: 0 };
+        if (['VERIFIED', 'APPROVED'].includes(inc.status)) {
+          cur.resolved += 1;
+        }
+        byDay.set(day, cur);
+      }
+      return sendJson(
+        res,
+        200,
+        Array.from(byDay.values()).sort((a, b) => a.date.localeCompare(b.date))
+      );
     }
 
     // Projects
@@ -507,41 +541,191 @@ const server = http.createServer(async (req, res) => {
       await deleteSupabaseProject(id);
       const store = loadStore();
       const target = store.projects.find((p) => p.id === id);
-      if (target) {
-        store.projects = store.projects.filter((p) => p.id !== id);
-        appendLog(store, {
-          actor: 'operator',
-          projectId: id,
-          projectName: target.name,
-          eventType: 'PROJECT_UPDATED',
-          details: `Removed project "${target.name}".`,
-          severity: 'INFO',
-        });
-        saveStore(store);
+
+      // Clean up any isolated Git worktrees created for this project's repair jobs
+      const projectJobs = (store.queue || []).filter((j) => j.projectId === id);
+      for (const job of projectJobs) {
+        const wtPath = path.join(os.tmpdir(), 'hygit-worktrees', job.id);
+        if (target?.localPath && fs.existsSync(target.localPath)) {
+          await execFileAsync(
+            'git',
+            ['worktree', 'remove', '--force', wtPath],
+            { cwd: target.localPath }
+          ).catch(() => {});
+        }
+        fs.rmSync(wtPath, { recursive: true, force: true });
       }
+
+      store.projects = (store.projects || []).filter((p) => p.id !== id);
+      store.scans = (store.scans || []).filter((s) => s.projectId !== id);
+      store.errors = (store.errors || []).filter((e) => e.projectId !== id);
+      store.incidents = (store.incidents || []).filter((i) => i.projectId !== id);
+      store.queue = (store.queue || []).filter((j) => j.projectId !== id);
+      store.patches = (store.patches || []).filter((p) => p.projectId !== id);
+      store.verifications = (store.verifications || []).filter((v) => v.projectId !== id);
+      store.gitRepositories = (store.gitRepositories || []).filter((g) => g.projectId !== id);
+      store.logs = (store.logs || []).filter((l) => l.projectId !== id);
+      saveStore(store);
+
       res.statusCode = 204;
       res.end();
       return;
     }
 
+    if (method === 'GET' && pathname === '/api/v1/scans') {
+      const store = loadStore();
+      return sendJson(res, 200, store.scans || []);
+    }
+
     const scanMatch = pathname.match(/^\/api\/v1\/projects\/([^/]+)\/scan$/);
     if (scanMatch && method === 'POST') {
       const id = decodeURIComponent(scanMatch[1]);
+      if (activeScans.has(id)) {
+        return sendJson(res, 409, {
+          error: 'Scan already in progress for this project.',
+        });
+      }
+
+      const remoteProjects = await fetchSupabaseProjects();
       const store = loadStore();
+      if (remoteProjects) {
+        store.projects = remoteProjects;
+      }
       const target = store.projects.find((p) => p.id === id);
-      if (!target) return sendJson(res, 404, { error: 'Project not found' });
-      target.lastScanAt = new Date().toISOString();
-      target.updatedAt = target.lastScanAt;
-      appendLog(store, {
-        actor: 'operator',
-        projectId: id,
-        projectName: target.name,
-        eventType: 'SYSTEM',
-        details: `Scan recorded for "${target.name}".`,
-        severity: 'INFO',
-      });
-      saveStore(store);
-      return sendJson(res, 202, { accepted: true, projectId: id });
+      if (!target) {
+        return sendJson(res, 404, { error: `Project "${id}" not found.` });
+      }
+
+      activeScans.add(id);
+      try {
+        const result = await runProjectScan(target);
+        const now = result.scan.completedAt;
+
+        const remoteUpdated = await updateSupabaseProject(id, {
+          health: result.updatedHealth,
+          lastScanAt: now,
+        });
+
+        target.health = result.updatedHealth;
+        target.lastScanAt = now;
+        target.updatedAt = now;
+
+        const latestStore = loadStore();
+        latestStore.projects = latestStore.projects.map((p) =>
+          p.id === id ? remoteUpdated || target : p
+        );
+        latestStore.scans = [result.scan, ...(latestStore.scans || [])].slice(0, 50);
+        latestStore.errors = [
+          ...result.detectedErrors,
+          ...(latestStore.errors || []).filter((e) => e.projectId !== id),
+        ];
+        latestStore.incidents = [
+          ...result.newIncidents,
+          ...(latestStore.incidents || []),
+        ].slice(0, 100);
+        latestStore.verifications = [
+          result.verificationRun,
+          ...(latestStore.verifications || []),
+        ].slice(0, 50);
+
+        appendLog(latestStore, {
+          actor: 'hygit-scanner',
+          projectId: id,
+          projectName: target.name,
+          eventType: result.detectedErrors.length > 0 ? 'ERROR_DETECTED' : 'SYSTEM',
+          details: `Scan ${result.scan.id} completed for "${target.name}": ${result.detectedErrors.length} error(s) found, health=${result.updatedHealth}.`,
+          severity: result.detectedErrors.length > 0 ? 'HIGH' : 'INFO',
+        });
+
+        const autoRepairJobs = [];
+        const autoEnabled = latestStore.settings?.agent?.autoRepairEnabled !== false;
+        if (autoEnabled && result.newIncidents.length > 0) {
+          const priorityRank = { CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 };
+          const sorted = [...result.newIncidents].sort(
+            (a, b) => (priorityRank[a.severity] ?? 2) - (priorityRank[b.severity] ?? 2)
+          );
+          for (const inc of sorted) {
+            const alreadyQueued = (latestStore.queue || []).some(
+              (j) =>
+                j.incidentId === inc.id &&
+                ['PENDING', 'RUNNING'].includes(j.state)
+            );
+            if (alreadyQueued) continue;
+
+            const jobNow = new Date().toISOString();
+            const job = {
+              id: `job-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+              incidentId: inc.id,
+              projectId: id,
+              projectName: target.name,
+              description: `${inc.summary}: ${inc.rootCauseHypothesis || ''}`.trim(),
+              priority:
+                inc.severity === 'CRITICAL'
+                  ? 'CRITICAL'
+                  : inc.severity === 'HIGH'
+                    ? 'HIGH'
+                    : 'NORMAL',
+              assignedAgent: 'google.antigravity.Agent',
+              createdAt: jobNow,
+              updatedAt: jobNow,
+              state: 'PENDING',
+              errorMessage: null,
+              attempts: 0,
+            };
+            latestStore.queue.unshift(job);
+            inc.status = 'REPAIR_REQUESTED';
+            inc.timeline.push({
+              id: `tl-${Date.now().toString(36)}-req`,
+              state: 'REPAIR_REQUESTED',
+              timestamp: jobNow,
+              actor: 'hygit-auto-repair',
+              note: `Auto-repair queued job ${job.id} (${job.priority}).`,
+            });
+            appendLog(latestStore, {
+              actor: 'hygit-auto-repair',
+              projectId: id,
+              projectName: target.name,
+              eventType: 'REPAIR_SUBMITTED',
+              details: `Auto-repair queued job ${job.id} for incident ${inc.id}.`,
+              severity: 'INFO',
+            });
+            autoRepairJobs.push(job);
+          }
+        }
+
+        saveStore(latestStore);
+
+        if (autoRepairJobs.length > 0) {
+          void processAutoRepairQueue();
+        }
+
+        return sendJson(res, 200, {
+          accepted: true,
+          projectId: id,
+          scan: result.scan,
+          project: remoteUpdated || target,
+          errors: result.detectedErrors,
+          incidents: result.newIncidents,
+          verification: result.verificationRun,
+          autoRepairJobs,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Project scan failed.';
+        const status = err && typeof err === 'object' && 'statusCode' in err ? err.statusCode : 500;
+        const latestStore = loadStore();
+        appendLog(latestStore, {
+          actor: 'hygit-scanner',
+          projectId: id,
+          projectName: target.name,
+          eventType: 'SYSTEM',
+          details: `Scan failed for "${target.name}": ${msg}`,
+          severity: 'MEDIUM',
+        });
+        saveStore(latestStore);
+        return sendJson(res, status, { error: msg, message: msg });
+      } finally {
+        activeScans.delete(id);
+      }
     }
 
     // Errors & Incidents
@@ -666,6 +850,27 @@ const server = http.createServer(async (req, res) => {
           : decision === 'reject'
             ? 'REJECTED'
             : 'REVISION_REQUESTED';
+
+      const linkedIncident = (store.incidents || []).find(
+        (i) => i.id === patch.incidentId
+      );
+      if (linkedIncident) {
+        const nextState =
+          decision === 'accept'
+            ? 'APPROVED'
+            : decision === 'reject'
+              ? 'REJECTED'
+              : 'REPAIR_REQUESTED';
+        linkedIncident.status = nextState;
+        linkedIncident.timeline.push({
+          id: `tl-${Date.now().toString(36)}`,
+          state: nextState,
+          timestamp: new Date().toISOString(),
+          actor: 'operator',
+          note: `Operator marked patch ${patch.id} ${patch.status}.`,
+        });
+      }
+
       appendLog(store, {
         actor: 'operator',
         projectId: patch.projectId,
@@ -718,30 +923,125 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function pushIncidentTimeline(store, incidentId, state, actor, note) {
+  const inc = (store.incidents || []).find((i) => i.id === incidentId);
+  if (!inc) return null;
+  inc.status = state;
+  inc.timeline.push({
+    id: `tl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+    state,
+    timestamp: new Date().toISOString(),
+    actor,
+    note,
+  });
+  return inc;
+}
+
+function parsePerFileDiffs(diffText) {
+  const chunks = diffText.split(/^diff --git /m).filter(Boolean);
+  return chunks.map((chunk) => {
+    const firstLine = chunk.split('\n')[0] || '';
+    const match = firstLine.match(/a\/(.+?)\s+b\/(.+)/);
+    const filePath = match ? match[2] : firstLine.trim() || 'unknown';
+    const fullDiff = `diff --git ${chunk}`;
+    const lines = fullDiff.split('\n');
+    const addedLines = lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).length;
+    const removedLines = lines.filter((l) => l.startsWith('-') && !l.startsWith('---')).length;
+    return {
+      path: filePath,
+      originalCode: '',
+      proposedCode: '',
+      diff: fullDiff,
+      addedLines,
+      removedLines,
+    };
+  });
+}
+
+let queueWorkerRunning = false;
+
+async function processAutoRepairQueue() {
+  if (queueWorkerRunning) return;
+  queueWorkerRunning = true;
+  try {
+    const priorityRank = { CRITICAL: 0, HIGH: 1, NORMAL: 2, LOW: 3 };
+    while (true) {
+      const store = loadStore();
+      const pending = (store.queue || [])
+        .filter((j) => j.state === 'PENDING')
+        .sort((a, b) => (priorityRank[a.priority] ?? 2) - (priorityRank[b.priority] ?? 2));
+      if (pending.length === 0) break;
+      await dispatchRepairJob(pending[0].id);
+    }
+  } finally {
+    queueWorkerRunning = false;
+  }
+}
+
 async function dispatchRepairJob(jobId) {
   const store = loadStore();
   const job = store.queue.find((j) => j.id === jobId);
   if (!job || job.state === 'CANCELLED') return;
 
   const project = store.projects.find((p) => p.id === job.projectId);
+  const timeoutSeconds = store.settings?.agent?.taskTimeoutSeconds || 180;
+  const maxRetries = store.settings?.agent?.maxRetries ?? 2;
+
   job.state = 'RUNNING';
   job.attempts += 1;
   job.assignedAgent = 'google.antigravity.Agent';
   job.updatedAt = new Date().toISOString();
+  pushIncidentTimeline(
+    store,
+    job.incidentId,
+    'REPAIRING',
+    'hygit-auto-repair',
+    `Dispatching attempt ${job.attempts} to Antigravity SDK.`
+  );
   saveStore(store);
 
   let worktreePath = null;
+  let originalBranch = null;
+  let originalCommit = null;
+  const repairBranch = `hygit-repair/${jobId}`;
   let workspaces = [];
+
   if (project?.localPath && fs.existsSync(path.join(project.localPath, '.git'))) {
     const wtRoot = path.join(os.tmpdir(), 'hygit-worktrees');
     fs.mkdirSync(wtRoot, { recursive: true });
     worktreePath = path.join(wtRoot, jobId);
     try {
-      await execFileAsync(
+      const { stdout: branchOut } = await execFileAsync(
         'git',
-        ['worktree', 'add', '-b', `hygit-repair/${jobId}`, worktreePath],
+        ['rev-parse', '--abbrev-ref', 'HEAD'],
         { cwd: project.localPath }
       );
+      originalBranch = branchOut.trim();
+      const { stdout: commitOut } = await execFileAsync(
+        'git',
+        ['rev-parse', 'HEAD'],
+        { cwd: project.localPath }
+      );
+      originalCommit = commitOut.trim();
+
+      if (fs.existsSync(worktreePath)) {
+        await execFileAsync('git', ['worktree', 'remove', '--force', worktreePath], {
+          cwd: project.localPath,
+        }).catch(() => {});
+      }
+      await execFileAsync(
+        'git',
+        ['worktree', 'add', '-B', repairBranch, worktreePath],
+        { cwd: project.localPath }
+      );
+
+      // Expose existing node_modules read-only via symlink if present in original repo
+      const origModules = path.join(project.localPath, 'node_modules');
+      const wtModules = path.join(worktreePath, 'node_modules');
+      if (fs.existsSync(origModules) && !fs.existsSync(wtModules)) {
+        fs.symlinkSync(origModules, wtModules, 'dir');
+      }
+
       workspaces = [worktreePath];
     } catch {
       worktreePath = null;
@@ -749,91 +1049,226 @@ async function dispatchRepairJob(jobId) {
   }
 
   try {
+    const incident = (loadStore().incidents || []).find((i) => i.id === job.incidentId);
+    const relatedErrors = (loadStore().errors || []).filter(
+      (e) => e.projectId === job.projectId
+    );
+    const errorContext = relatedErrors
+      .map(
+        (e) =>
+          `- [${e.severity}] (${e.type}) ${e.message}${e.filePath ? ` in ${e.filePath}` : ''}${e.line ? `:${e.line}` : ''}${e.stackTrace ? `\n  Stack/Output:\n${e.stackTrace.slice(0, 1200)}` : ''}`
+      )
+      .join('\n');
+
     const prompt = [
-      `Incident: ${job.incidentId}`,
-      `Project: ${job.projectName}`,
-      `Task: ${job.description}`,
-      worktreePath
-        ? `Isolated Git worktree: ${worktreePath}`
-        : 'No local Git worktree path configured; analyze and propose a solution.',
-    ].join('\n');
+      `You are repairing project "${job.projectName}" inside an isolated Git worktree.`,
+      `Worktree directory (edit ONLY files inside this directory): ${worktreePath || project?.localPath || 'not configured'}`,
+      `Build command: ${project?.buildCommand || 'not configured'}`,
+      `Test command: ${project?.testCommand || 'not configured'}`,
+      `Incident (${job.incidentId}): ${job.description}`,
+      incident?.rootCauseHypothesis ? `Root-cause hypothesis: ${incident.rootCauseHypothesis}` : '',
+      errorContext ? `Detected errors:\n${errorContext}` : '',
+      'Instructions: Inspect the files in the worktree, fix the root cause cleanly with minimal edits, do NOT run destructive commands, and do NOT run git push.',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
 
     const res = await fetch(`${BRIDGE_URL}/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jobId, prompt, workspaces }),
+      body: JSON.stringify({ jobId, prompt, workspaces, timeoutSeconds }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
       throw new Error(data.error || `Bridge returned HTTP ${res.status}`);
     }
 
-    const updated = loadStore();
-    const target = updated.queue.find((j) => j.id === jobId);
-    if (target) {
-      target.state = 'COMPLETED';
-      target.updatedAt = new Date().toISOString();
-      target.errorMessage = null;
+    let diffText = '';
+    let parsedFiles = [];
+    if (worktreePath) {
+      // Stage intent-to-add for any new untracked files (excluding node_modules symlink) so git diff captures them
+      await execFileAsync(
+        'git',
+        ['add', '-N', '--', '.', ':!node_modules'],
+        { cwd: worktreePath }
+      ).catch(() => {});
+      const { stdout } = await execFileAsync(
+        'git',
+        ['diff', '--', '.', ':!node_modules'],
+        { cwd: worktreePath }
+      );
+      diffText = stdout;
+      parsedFiles = diffText.trim() ? parsePerFileDiffs(diffText) : [];
     }
 
-    if (worktreePath) {
-      const { stdout: diffText } = await execFileAsync('git', ['diff'], {
-        cwd: worktreePath,
+    const updated = loadStore();
+    let createdPatch = null;
+    if (parsedFiles.length > 0) {
+      const addedLines = parsedFiles.reduce((s, f) => s + f.addedLines, 0);
+      const removedLines = parsedFiles.reduce((s, f) => s + f.removedLines, 0);
+      createdPatch = {
+        id: `patch-${Date.now().toString(36)}`,
+        incidentId: job.incidentId,
+        projectId: job.projectId,
+        projectName: job.projectName,
+        status: 'PENDING_REVIEW',
+        explanation: String(data.response || 'Proposed by Antigravity SDK.'),
+        createdAt: new Date().toISOString(),
+        addedLines,
+        removedLines,
+        files: parsedFiles,
+      };
+      updated.patches.unshift(createdPatch);
+      const incRef = pushIncidentTimeline(
+        updated,
+        job.incidentId,
+        'REPAIR_PROPOSED',
+        'antigravity-agent',
+        `Proposed patch ${createdPatch.id} (+${addedLines}/-${removedLines} across ${parsedFiles.length} file(s)).`
+      );
+      if (incRef) incRef.proposedPatchId = createdPatch.id;
+    }
+
+    // Independent verification inside the isolated worktree (never trust agent claims blindly)
+    let verificationPassed = false;
+    if (worktreePath && project) {
+      pushIncidentTimeline(
+        updated,
+        job.incidentId,
+        'VERIFYING',
+        'hygit-verifier',
+        `Running independent verification inside ${worktreePath}.`
+      );
+      saveStore(updated);
+
+      const verifResult = await runProjectScan({
+        ...project,
+        localPath: worktreePath,
       });
-      if (diffText.trim()) {
-        const addedLines = diffText
-          .split('\n')
-          .filter((l) => l.startsWith('+') && !l.startsWith('+++')).length;
-        const removedLines = diffText
-          .split('\n')
-          .filter((l) => l.startsWith('-') && !l.startsWith('---')).length;
-        updated.patches.unshift({
-          id: `patch-${Date.now().toString(36)}`,
-          incidentId: job.incidentId,
-          projectId: job.projectId,
-          projectName: job.projectName,
-          status: 'PENDING_REVIEW',
-          explanation: String(data.response || 'Proposed by Antigravity SDK.'),
-          createdAt: new Date().toISOString(),
-          addedLines,
-          removedLines,
-          files: [
-            {
-              path: worktreePath,
-              originalCode: '',
-              proposedCode: '',
-              diff: diffText,
-              addedLines,
-              removedLines,
-            },
-          ],
+      const postStore = loadStore();
+      verifResult.verificationRun.incidentId = job.incidentId;
+      verifResult.verificationRun.patchId = createdPatch?.id || null;
+      postStore.verifications.unshift(verifResult.verificationRun);
+
+      verificationPassed =
+        verifResult.verificationRun.overallResult === 'PASSED' &&
+        verifResult.detectedErrors.length === 0;
+
+      const finalIncState = verificationPassed ? 'AWAITING_APPROVAL' : 'FAILED';
+      const incAfter = pushIncidentTimeline(
+        postStore,
+        job.incidentId,
+        verificationPassed ? 'VERIFIED' : 'FAILED',
+        'hygit-verifier',
+        verificationPassed
+          ? 'Independent verification PASSED (build, syntax/imports, compilation, tests).'
+          : `Independent verification FAILED with ${verifResult.detectedErrors.length} error(s).`
+      );
+      if (incAfter && verificationPassed) {
+        incAfter.verificationRunId = verifResult.verificationRun.id;
+        incAfter.status = finalIncState;
+        incAfter.timeline.push({
+          id: `tl-${Date.now().toString(36)}-appr`,
+          state: 'AWAITING_APPROVAL',
+          timestamp: new Date().toISOString(),
+          actor: 'hygit-verifier',
+          note: 'Patch verified; awaiting operator approval in Code Changes.',
         });
       }
-    }
 
-    appendLog(updated, {
-      actor: 'antigravity-agent',
-      projectId: job.projectId,
-      projectName: job.projectName,
-      eventType: 'AGENT_RESPONSE',
-      details: `Job ${jobId} completed: ${String(data.response || '').slice(0, 140)}`,
-      severity: 'INFO',
-    });
-    saveStore(updated);
+      const targetJob = postStore.queue.find((j) => j.id === jobId);
+      if (targetJob) {
+        targetJob.state = verificationPassed ? 'COMPLETED' : 'FAILED';
+        targetJob.updatedAt = new Date().toISOString();
+        targetJob.errorMessage = verificationPassed
+          ? null
+          : 'Independent verification failed after patch.';
+      }
+
+      if (project) {
+        postStore.gitRepositories = [
+          {
+            projectId: project.id,
+            projectName: project.name,
+            connected: true,
+            currentBranch: originalBranch,
+            originalCommit,
+            repairBranch,
+            worktreePath,
+            changedFiles: parsedFiles.map((f) => f.path),
+            hasUncommittedChanges: parsedFiles.length > 0,
+            commitHistory: originalCommit
+              ? [
+                  {
+                    hash: originalCommit,
+                    message: 'Base commit before isolated repair',
+                    author: 'git',
+                    timestamp: new Date().toISOString(),
+                  },
+                ]
+              : [],
+            pullRequestStatus: 'NONE',
+          },
+          ...(postStore.gitRepositories || []).filter((g) => g.projectId !== project.id),
+        ];
+      }
+
+      appendLog(postStore, {
+        actor: 'hygit-verifier',
+        projectId: job.projectId,
+        projectName: job.projectName,
+        eventType: 'VERIFICATION_EXECUTED',
+        details: `Verification ${verifResult.verificationRun.id} for job ${jobId}: ${verifResult.verificationRun.overallResult}.`,
+        severity: verificationPassed ? 'INFO' : 'HIGH',
+      });
+      saveStore(postStore);
+    } else {
+      const target = updated.queue.find((j) => j.id === jobId);
+      if (target) {
+        target.state = 'COMPLETED';
+        target.updatedAt = new Date().toISOString();
+        target.errorMessage = null;
+      }
+      appendLog(updated, {
+        actor: 'antigravity-agent',
+        projectId: job.projectId,
+        projectName: job.projectName,
+        eventType: 'AGENT_RESPONSE',
+        details: `Job ${jobId} completed: ${String(data.response || '').slice(0, 140)}`,
+        severity: 'INFO',
+      });
+      saveStore(updated);
+    }
   } catch (err) {
+    const errMsg = err instanceof Error ? err.message : 'Agent execution failed';
+    const recoverable = /503|429|resource_exhausted|unavailable|timeout|fetch failed|econnrefused/i.test(errMsg);
     const updated = loadStore();
     const target = updated.queue.find((j) => j.id === jobId);
     if (target) {
-      target.state = 'FAILED';
-      target.errorMessage = err instanceof Error ? err.message : 'Agent execution failed';
-      target.updatedAt = new Date().toISOString();
+      if (recoverable && target.attempts <= maxRetries) {
+        target.state = 'PENDING';
+        target.errorMessage = `Retrying (${target.attempts}/${maxRetries}): ${errMsg}`;
+        target.updatedAt = new Date().toISOString();
+        setTimeout(() => void processAutoRepairQueue(), 2000 * target.attempts);
+      } else {
+        target.state = 'FAILED';
+        target.errorMessage = errMsg;
+        target.updatedAt = new Date().toISOString();
+        pushIncidentTimeline(
+          updated,
+          job.incidentId,
+          'FAILED',
+          'hygit-auto-repair',
+          `Repair failed: ${errMsg}`
+        );
+      }
     }
     appendLog(updated, {
       actor: 'antigravity-agent',
       projectId: job.projectId,
       projectName: job.projectName,
       eventType: 'AGENT_RESPONSE',
-      details: `Job ${jobId} failed: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      details: `Job ${jobId} error: ${errMsg}`,
       severity: 'HIGH',
     });
     saveStore(updated);
