@@ -37,7 +37,7 @@ export const DEFAULT_AGENT_STATUS: AgentStatus = {
   lastCommunicationAt: null,
   currentActivity: null,
   queuePaused: false,
-  bridgeEndpoint: 'http://localhost:4000/api/v1/agent',
+  bridgeEndpoint: 'http://127.0.0.1:4000/api/v1/agent',
   message:
     'Local Antigravity Agent Bridge is not confirmed reachable. Operating in human-assisted handoff mode.',
 };
@@ -71,7 +71,7 @@ export const DEFAULT_SETTINGS: HygitSettings = {
   },
   agent: {
     integrationMode: 'LOCAL_BRIDGE',
-    bridgeUrl: 'http://localhost:4000/api/v1',
+    bridgeUrl: 'http://127.0.0.1:4000/api/v1',
     taskTimeoutSeconds: 300,
     queueConcurrency: 1,
     maxRetries: 2,

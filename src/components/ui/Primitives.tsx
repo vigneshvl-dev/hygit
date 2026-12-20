@@ -22,10 +22,10 @@ export function Panel({
         <div className="flex items-center justify-between gap-4 border-b border-hygit-border px-5 py-3.5">
           <div>
             {title && (
-              <h2 className="text-sm font-semibold text-hygit-text">{title}</h2>
+              <h2 className="text-[15px] font-bold tracking-tight text-hygit-text">{title}</h2>
             )}
             {subtitle && (
-              <p className="mt-0.5 text-xs text-hygit-muted">{subtitle}</p>
+              <p className="mt-0.5 text-[12px] text-hygit-muted">{subtitle}</p>
             )}
           </div>
           {action && <div className="shrink-0">{action}</div>}
@@ -48,10 +48,10 @@ export function PageHeader({
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-hygit-text">
+        <h1 className="text-[28px] font-bold tracking-[-0.02em] text-hygit-text">
           {title}
         </h1>
-        <p className="mt-1 text-sm text-hygit-muted">{description}</p>
+        <p className="mt-1 text-[13.5px] text-hygit-muted">{description}</p>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -87,7 +87,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] font-medium tracking-wide ${TONE_CLASSES[tone]}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-bold tracking-wide ${TONE_CLASSES[tone]}`}
     >
       {dot && <span className={`h-1.5 w-1.5 rounded-full ${DOT_CLASSES[tone]}`} />}
       {label}

@@ -1,0 +1,482 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.join(__dirname, 'data');
+const STORE_PATH = path.join(DATA_DIR, 'store.json');
+
+const HOST = process.env.HYGIT_HOST || '127.0.0.1';
+const PORT = Number(process.env.HYGIT_PORT || 4000);
+const STARTED_AT = Date.now();
+
+const DEFAULT_STORE = {
+  projects: [
+    {
+      id: 'proj-hyna-studio',
+      name: 'Hyna Studio Website',
+      repoUrl: '',
+      localPath: '',
+      language: 'TypeScript',
+      framework: 'Web Application (Configure in Settings)',
+      buildCommand: '',
+      testCommand: '',
+      health: 'UNKNOWN',
+      lastScanAt: null,
+      monitoringEnabled: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    },
+  ],
+  errors: [],
+  incidents: [],
+  queue: [],
+  patches: [],
+  verifications: [],
+  gitRepositories: [],
+  logs: [
+    {
+      id: 'log-boot',
+      timestamp: new Date().toISOString(),
+      actor: 'hygit-server',
+      projectId: null,
+      projectName: null,
+      eventType: 'SYSTEM',
+      details: 'HYGIT local API server started (Elixir/OTP runtime not installed on host; running Node.js compatibility server).',
+      severity: 'INFO',
+    },
+  ],
+  settings: {
+    general: {
+      appName: 'HYGIT',
+      theme: 'light',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      notificationsEnabled: true,
+      notifyOnCritical: true,
+      notifyOnPatchReady: true,
+    },
+    agent: {
+      integrationMode: 'LOCAL_BRIDGE',
+      bridgeUrl: `http://${HOST}:${PORT}/api/v1`,
+      taskTimeoutSeconds: 300,
+      queueConcurrency: 1,
+      maxRetries: 2,
+    },
+    projects: {
+      defaultMonitoringIntervalSeconds: 60,
+      defaultBuildCommand: '',
+      defaultTestCommand: '',
+    },
+    security: {
+      localOnlyCommunication: true,
+      requireAuth: false,
+      allowedRepoDirectories: [],
+      auditLoggingEnabled: true,
+    },
+  },
+};
+
+function ensureStore() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(STORE_PATH)) {
+    fs.writeFileSync(STORE_PATH, JSON.stringify(DEFAULT_STORE, null, 2), 'utf8');
+  }
+}
+
+function loadStore() {
+  ensureStore();
+  try {
+    return JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+  } catch {
+    return structuredClone(DEFAULT_STORE);
+  }
+}
+
+function saveStore(store) {
+  ensureStore();
+  fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
+}
+
+function appendLog(store, entry) {
+  store.logs.unshift({
+    id: `log-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toISOString(),
+    ...entry,
+  });
+  store.logs = store.logs.slice(0, 200);
+}
+
+function agentStatus() {
+  return {
+    connection: 'INTEGRATION_NOT_AVAILABLE',
+    integrationMode: 'HUMAN_HANDOFF',
+    availability: 'UNAVAILABLE',
+    activeTaskId: null,
+    activeTaskTitle: null,
+    lastCompletedTaskId: null,
+    lastCompletedAt: null,
+    pendingCount: loadStore().queue.filter((j) => j.state === 'PENDING').length,
+    completedCount: loadStore().queue.filter((j) => j.state === 'COMPLETED').length,
+    failedCount: loadStore().queue.filter((j) => j.state === 'FAILED').length,
+    lastCommunicationAt: null,
+    currentActivity: null,
+    queuePaused: false,
+    bridgeEndpoint: `http://${HOST}:${PORT}/api/v1/agent`,
+    message:
+      'No confirmed local Antigravity Agent Bridge is installed or running. Operating in human-assisted handoff mode.',
+  };
+}
+
+function systemHealth() {
+  const mem = process.memoryUsage();
+  const uptimeSeconds = Math.floor((Date.now() - STARTED_AT) / 1000);
+  const load = os.loadavg()[0];
+  const cpuCount = os.cpus().length || 1;
+  return {
+    capturedAt: new Date().toISOString(),
+    runtime: 'ONLINE',
+    httpServer: 'ONLINE',
+    agentBridge: 'OFFLINE',
+    database: 'ONLINE',
+    monitoring: 'ONLINE',
+    elixirAppStatus: 'UNCONFIGURED',
+    erlangVmStatus: 'UNCONFIGURED',
+    supervisionTreesHealthy: null,
+    jobQueueStatus: 'ONLINE',
+    memoryUsedMb: Math.round((mem.rss / (1024 * 1024)) * 10) / 10,
+    cpuPercent: Math.min(100, Math.round((load / cpuCount) * 1000) / 10),
+    processCount: null,
+    uptimeSeconds,
+    errorRatePercent: 0,
+  };
+}
+
+function setCors(req, res) {
+  const origin = req.headers.origin;
+  const allowed = [
+    'http://127.0.0.1:5173',
+    'http://localhost:5173',
+    'http://127.0.0.1:4173',
+    'http://localhost:4173',
+  ];
+  if (origin && allowed.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  } else {
+    res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:5173');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+function sendJson(res, status, data) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1024 * 1024) {
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      if (!raw.trim()) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  setCors(req, res);
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  const url = new URL(req.url || '/', `http://${HOST}:${PORT}`);
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+
+  try {
+    // Health & Status
+    if (method === 'GET' && pathname === '/api/v1/health') {
+      return sendJson(res, 200, {
+        status: 'ok',
+        service: 'hygit-api',
+        engine: 'node-compat',
+        elixirAvailable: false,
+        environment: 'local',
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/status') {
+      const store = loadStore();
+      return sendJson(res, 200, {
+        status: 'ok',
+        environment: 'local',
+        backend: 'online',
+        agentBridge: 'integration_not_available',
+        projectsCount: store.projects.length,
+        errorsCount: store.errors.length,
+        incidentsCount: store.incidents.length,
+        queueCount: store.queue.length,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/system/health') {
+      return sendJson(res, 200, systemHealth());
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/metrics/error-trend') {
+      return sendJson(res, 200, []);
+    }
+
+    // Projects
+    if (method === 'GET' && pathname === '/api/v1/projects') {
+      return sendJson(res, 200, loadStore().projects);
+    }
+
+    if (method === 'POST' && pathname === '/api/v1/projects') {
+      const body = await readBody(req);
+      if (!body.name || typeof body.name !== 'string' || !body.name.trim()) {
+        return sendJson(res, 400, { error: 'Project name is required' });
+      }
+      const store = loadStore();
+      const now = new Date().toISOString();
+      const project = {
+        id: `proj-${Date.now().toString(36)}`,
+        name: body.name.trim(),
+        repoUrl: String(body.repoUrl || ''),
+        localPath: String(body.localPath || ''),
+        language: String(body.language || 'TypeScript'),
+        framework: String(body.framework || ''),
+        buildCommand: String(body.buildCommand || ''),
+        testCommand: String(body.testCommand || ''),
+        health: 'UNKNOWN',
+        lastScanAt: null,
+        monitoringEnabled: Boolean(body.monitoringEnabled),
+        createdAt: now,
+        updatedAt: now,
+      };
+      store.projects.unshift(project);
+      appendLog(store, {
+        actor: 'operator',
+        projectId: project.id,
+        projectName: project.name,
+        eventType: 'PROJECT_UPDATED',
+        details: `Registered project "${project.name}".`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 201, project);
+    }
+
+    const projectMatch = pathname.match(/^\/api\/v1\/projects\/([^/]+)$/);
+    if (projectMatch && method === 'PATCH') {
+      const id = decodeURIComponent(projectMatch[1]);
+      const body = await readBody(req);
+      const store = loadStore();
+      const idx = store.projects.findIndex((p) => p.id === id);
+      if (idx === -1) return sendJson(res, 404, { error: 'Project not found' });
+      store.projects[idx] = {
+        ...store.projects[idx],
+        ...body,
+        id,
+        updatedAt: new Date().toISOString(),
+      };
+      appendLog(store, {
+        actor: 'operator',
+        projectId: id,
+        projectName: store.projects[idx].name,
+        eventType: 'PROJECT_UPDATED',
+        details: `Updated project "${store.projects[idx].name}".`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 200, store.projects[idx]);
+    }
+
+    if (projectMatch && method === 'DELETE') {
+      const id = decodeURIComponent(projectMatch[1]);
+      const store = loadStore();
+      const target = store.projects.find((p) => p.id === id);
+      if (!target) return sendJson(res, 404, { error: 'Project not found' });
+      store.projects = store.projects.filter((p) => p.id !== id);
+      appendLog(store, {
+        actor: 'operator',
+        projectId: id,
+        projectName: target.name,
+        eventType: 'PROJECT_UPDATED',
+        details: `Removed project "${target.name}".`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    const scanMatch = pathname.match(/^\/api\/v1\/projects\/([^/]+)\/scan$/);
+    if (scanMatch && method === 'POST') {
+      const id = decodeURIComponent(scanMatch[1]);
+      const store = loadStore();
+      const target = store.projects.find((p) => p.id === id);
+      if (!target) return sendJson(res, 404, { error: 'Project not found' });
+      target.lastScanAt = new Date().toISOString();
+      target.updatedAt = target.lastScanAt;
+      appendLog(store, {
+        actor: 'operator',
+        projectId: id,
+        projectName: target.name,
+        eventType: 'SYSTEM',
+        details: `Scan recorded for "${target.name}".`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 202, { accepted: true, projectId: id });
+    }
+
+    // Errors & Incidents
+    if (method === 'GET' && pathname === '/api/v1/errors') {
+      return sendJson(res, 200, loadStore().errors);
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/incidents') {
+      return sendJson(res, 200, loadStore().incidents);
+    }
+
+    // Agent Bridge
+    if (method === 'GET' && pathname === '/api/v1/agent/status') {
+      return sendJson(res, 200, agentStatus());
+    }
+
+    if (method === 'POST' && pathname === '/api/v1/agent/connect') {
+      return sendJson(res, 503, {
+        error: 'INTEGRATION_NOT_AVAILABLE',
+        message: 'No confirmed local Antigravity Agent Bridge is installed or running.',
+        status: agentStatus(),
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/v1/agent/disconnect') {
+      return sendJson(res, 200, agentStatus());
+    }
+
+    // Repair Queue
+    if (method === 'GET' && (pathname === '/api/v1/repairs' || pathname === '/api/v1/repairs/queue')) {
+      return sendJson(res, 200, loadStore().queue);
+    }
+
+    if (method === 'POST' && (pathname === '/api/v1/repairs' || pathname === '/api/v1/repairs/queue')) {
+      const body = await readBody(req);
+      if (!body.incidentId || !body.description) {
+        return sendJson(res, 400, { error: 'incidentId and description are required' });
+      }
+      const store = loadStore();
+      const project = store.projects.find((p) => p.id === body.projectId);
+      const now = new Date().toISOString();
+      const job = {
+        id: `job-${Date.now().toString(36)}`,
+        incidentId: String(body.incidentId),
+        projectId: String(body.projectId || 'unassigned'),
+        projectName: project?.name || String(body.projectId || 'Unassigned'),
+        description: String(body.description),
+        priority: body.priority || 'NORMAL',
+        assignedAgent: 'Antigravity (Awaiting Bridge)',
+        createdAt: now,
+        updatedAt: now,
+        state: 'PENDING',
+        errorMessage: null,
+        attempts: 0,
+      };
+      store.queue.unshift(job);
+      appendLog(store, {
+        actor: 'operator',
+        projectId: job.projectId,
+        projectName: job.projectName,
+        eventType: 'REPAIR_SUBMITTED',
+        details: `Created repair job ${job.id} for incident ${job.incidentId}.`,
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 201, job);
+    }
+
+    const cancelMatch = pathname.match(/^\/api\/v1\/repairs\/queue\/([^/]+)\/cancel$/);
+    if (cancelMatch && method === 'POST') {
+      const id = decodeURIComponent(cancelMatch[1]);
+      const store = loadStore();
+      const job = store.queue.find((j) => j.id === id);
+      if (!job) return sendJson(res, 404, { error: 'Job not found' });
+      job.state = 'CANCELLED';
+      job.updatedAt = new Date().toISOString();
+      saveStore(store);
+      return sendJson(res, 200, job);
+    }
+
+    // Code Changes, Verification, Git, Logs, Settings
+    if (method === 'GET' && pathname === '/api/v1/patches') {
+      return sendJson(res, 200, loadStore().patches);
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/verifications') {
+      return sendJson(res, 200, loadStore().verifications);
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/git/repositories') {
+      return sendJson(res, 200, loadStore().gitRepositories);
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/logs') {
+      return sendJson(res, 200, loadStore().logs);
+    }
+
+    if (method === 'GET' && pathname === '/api/v1/settings') {
+      return sendJson(res, 200, loadStore().settings);
+    }
+
+    if (method === 'PUT' && pathname === '/api/v1/settings') {
+      const body = await readBody(req);
+      const store = loadStore();
+      store.settings = { ...store.settings, ...body };
+      appendLog(store, {
+        actor: 'operator',
+        projectId: null,
+        projectName: null,
+        eventType: 'SYSTEM',
+        details: 'Updated HYGIT settings.',
+        severity: 'INFO',
+      });
+      saveStore(store);
+      return sendJson(res, 200, store.settings);
+    }
+
+    return sendJson(res, 404, { error: 'Not Found', path: pathname });
+  } catch (err) {
+    return sendJson(res, 400, {
+      error: err instanceof Error ? err.message : 'Bad Request',
+    });
+  }
+});
+
+ensureStore();
+server.listen(PORT, HOST, () => {
+  console.log(`HYGIT API server listening on http://${HOST}:${PORT}/api/v1`);
+});

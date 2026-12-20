@@ -30,19 +30,37 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'projects', label: 'Projects', icon: FolderGit2 },
-  { id: 'errors', label: 'Error Monitoring', icon: AlertTriangle },
-  { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
-  { id: 'agent', label: 'AI Repair Agent', icon: Bot },
-  { id: 'queue', label: 'Repair Queue', icon: ListChecks },
-  { id: 'changes', label: 'Code Changes', icon: GitPullRequest },
-  { id: 'verification', label: 'Verification', icon: CheckCircle2 },
-  { id: 'git', label: 'Git Integration', icon: GitBranch },
-  { id: 'health', label: 'System Health', icon: Activity },
-  { id: 'logs', label: 'Activity Logs', icon: ScrollText },
-  { id: 'settings', label: 'Settings', icon: Settings },
+interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: 'GENERAL',
+    items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }],
+  },
+  {
+    label: 'OPERATIONS',
+    items: [
+      { id: 'projects', label: 'Projects', icon: FolderGit2 },
+      { id: 'errors', label: 'Error Monitoring', icon: AlertTriangle },
+      { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+      { id: 'agent', label: 'AI Repair Agent', icon: Bot },
+      { id: 'queue', label: 'Repair Queue', icon: ListChecks },
+    ],
+  },
+  {
+    label: 'MANAGEMENT',
+    items: [
+      { id: 'changes', label: 'Code Changes', icon: GitPullRequest },
+      { id: 'verification', label: 'Verification', icon: CheckCircle2 },
+      { id: 'git', label: 'Git Integration', icon: GitBranch },
+      { id: 'health', label: 'System Health', icon: Activity },
+      { id: 'logs', label: 'Activity Logs', icon: ScrollText },
+      { id: 'settings', label: 'Settings', icon: Settings },
+    ],
+  },
 ];
 
 export function AppShell({
@@ -73,52 +91,66 @@ export function AppShell({
   const recentNotifs = logs.slice(0, 5);
 
   const renderNav = (onSelect?: () => void) => (
-    <nav className="flex-1 space-y-0.5 overflow-y-auto px-2.5 py-3">
-      {NAV_ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive = active === item.id;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => {
-              onNavigate(item.id);
-              onSelect?.();
-            }}
-            title={collapsed ? item.label : undefined}
-            className={`flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-xs font-medium transition-colors ${
-              isActive
-                ? 'bg-hygit-primary/10 text-hygit-primary'
-                : 'text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text'
-            }`}
-          >
-            <Icon className="h-4 w-4 shrink-0" />
-            {!collapsed && <span className="truncate">{item.label}</span>}
-          </button>
-        );
-      })}
+    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-3">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          {!collapsed && (
+            <div className="mb-2 px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-hygit-muted/80">
+              {group.label}
+            </div>
+          )}
+          <div className="space-y-1">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive = active === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    onNavigate(item.id);
+                    onSelect?.();
+                  }}
+                  title={collapsed ? item.label : undefined}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13.5px] transition-colors ${
+                    isActive
+                      ? 'bg-[#ECEEFD] font-bold text-[#3B4BDC] shadow-[inset_0_0_0_1px_rgba(59,75,220,0.12)]'
+                      : 'font-medium text-[#4A5272] hover:bg-[#F1F4F9] hover:text-hygit-text'
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 
   return (
-    <div className="flex h-screen overflow-hidden bg-hygit-bg text-hygit-text">
+    <div className="flex h-screen gap-5 overflow-hidden bg-hygit-bg p-5 text-hygit-text">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-hygit-border bg-hygit-sidebar transition-all duration-150 md:flex ${
-          collapsed ? 'w-16' : 'w-60'
+        className={`hidden shrink-0 flex-col rounded-3xl bg-hygit-sidebar shadow-card transition-all duration-150 md:flex ${
+          collapsed ? 'w-[72px]' : 'w-[260px]'
         }`}
       >
-        <div className="flex h-14 items-center justify-between border-b border-hygit-border px-3.5">
+        <div className="flex h-16 items-center justify-between px-4">
           {!collapsed && (
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded border border-hygit-primary/40 bg-hygit-primary/10 font-mono text-xs font-bold text-hygit-primary">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] text-sm font-extrabold text-white"
+                style={{ background: 'linear-gradient(135deg, #3b4bdc, #6f7cf5)' }}
+              >
                 HY
               </div>
               <div className="leading-tight">
-                <div className="text-sm font-semibold tracking-wider text-hygit-text">
+                <div className="text-[17px] font-bold tracking-wide text-hygit-text">
                   HYGIT
                 </div>
-                <div className="text-[10px] text-hygit-muted">Self-Healing Engine</div>
+                <div className="text-[12px] text-hygit-muted">Self-Healing Engine</div>
               </div>
             </div>
           )}
@@ -126,7 +158,7 @@ export function AppShell({
             type="button"
             onClick={() => setCollapsed((c) => !c)}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="rounded p-1 text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text"
+            className="rounded-lg p-1.5 text-hygit-muted hover:bg-hygit-elevated hover:text-hygit-text"
           >
             {collapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -137,7 +169,7 @@ export function AppShell({
         </div>
         {renderNav()}
         {!collapsed && (
-          <div className="border-t border-hygit-border px-4 py-3 text-[11px] text-hygit-muted">
+          <div className="mx-3 border-t border-hygit-border px-2 py-3.5 text-[12px] text-hygit-muted">
             Detect. Diagnose. Repair. Verify. Recover.
           </div>
         )}
@@ -167,9 +199,9 @@ export function AppShell({
       )}
 
       {/* Main area */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col gap-5">
         {/* Top bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-hygit-border bg-hygit-sidebar px-4 sm:px-6">
+        <header className="flex h-[62px] shrink-0 items-center justify-between gap-4 rounded-[20px] bg-hygit-sidebar px-5 shadow-card">
           <div className="flex items-center gap-3">
             <button
               type="button"

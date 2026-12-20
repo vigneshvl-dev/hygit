@@ -7,31 +7,30 @@
   body,
   #root {
     height: 100%;
-    background-color: #080b12;
-    color: #f5f7fa;
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #f4f6fa;
+    color: #000000;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
 
   * {
-    border-color: #253044;
+    border-color: #e8edf5;
   }
 }
 
-/* Subtle engineering scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080b12;
+  background: #f4f6fa;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #253044;
+  background: #cbd5e1;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #33425c;
+  background: #94a3b8;
 }

@@ -1,0 +1,85 @@
+{
+  "projects": [
+    {
+      "id": "proj-hyna-studio",
+      "name": "Hyna Studio Website",
+      "repoUrl": "",
+      "localPath": "",
+      "language": "TypeScript",
+      "framework": "Web Application (Configure in Settings)",
+      "buildCommand": "",
+      "testCommand": "",
+      "health": "UNKNOWN",
+      "lastScanAt": "2026-12-20T10:01:46.865Z",
+      "monitoringEnabled": false,
+      "createdAt": "2026-12-20T10:00:57.721Z",
+      "updatedAt": "2026-12-20T10:01:46.865Z"
+    }
+  ],
+  "errors": [],
+  "incidents": [],
+  "queue": [],
+  "patches": [],
+  "verifications": [],
+  "gitRepositories": [],
+  "logs": [
+    {
+      "id": "log-mxvofdkh-o9qv",
+      "timestamp": "2026-12-20T10:01:46.865Z",
+      "actor": "operator",
+      "projectId": "proj-hyna-studio",
+      "projectName": "Hyna Studio Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxvof57a-o1r1",
+      "timestamp": "2026-12-20T10:01:36.022Z",
+      "actor": "operator",
+      "projectId": "proj-hyna-studio",
+      "projectName": "Hyna Studio Website",
+      "eventType": "SYSTEM",
+      "details": "Scan recorded for \"Hyna Studio Website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-boot",
+      "timestamp": "2026-12-20T10:00:57.723Z",
+      "actor": "hygit-server",
+      "projectId": null,
+      "projectName": null,
+      "eventType": "SYSTEM",
+      "details": "HYGIT local API server started (Elixir/OTP runtime not installed on host; running Node.js compatibility server).",
+      "severity": "INFO"
+    }
+  ],
+  "settings": {
+    "general": {
+      "appName": "HYGIT",
+      "theme": "light",
+      "timezone": "Asia/Calcutta",
+      "notificationsEnabled": true,
+      "notifyOnCritical": true,
+      "notifyOnPatchReady": true
+    },
+    "agent": {
+      "integrationMode": "LOCAL_BRIDGE",
+      "bridgeUrl": "http://127.0.0.1:4000/api/v1",
+      "taskTimeoutSeconds": 300,
+      "queueConcurrency": 1,
+      "maxRetries": 2
+    },
+    "projects": {
+      "defaultMonitoringIntervalSeconds": 60,
+      "defaultBuildCommand": "",
+      "defaultTestCommand": ""
+    },
+    "security": {
+      "localOnlyCommunication": true,
+      "requireAuth": false,
+      "allowedRepoDirectories": [],
+      "auditLoggingEnabled": true
+    }
+  }
+}

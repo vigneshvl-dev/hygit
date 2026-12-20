@@ -13,7 +13,7 @@ import type {
   VerificationRun,
 } from '../types/hygit';
 
-const DEFAULT_API_BASE = import.meta.env.VITE_HYGIT_API_URL || 'http://localhost:4000/api/v1';
+const DEFAULT_API_BASE = import.meta.env.VITE_HYGIT_API_URL || 'http://127.0.0.1:4000/api/v1';
 
 export class ApiError extends Error {
   status: number;
