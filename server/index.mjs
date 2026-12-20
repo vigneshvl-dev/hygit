@@ -12,6 +12,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 
+function loadDotenv() {
+  const envPath = path.resolve(__dirname, '..', '.env');
+  if (!fs.existsSync(envPath)) return;
+  for (const rawLine of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#') || !line.includes('=')) continue;
+    const eq = line.indexOf('=');
+    const key = line.slice(0, eq).trim();
+    const val = line.slice(eq + 1).trim().replace(/^["']|["']$/g, '');
+    if (!process.env[key]) process.env[key] = val;
+  }
+}
+
+loadDotenv();
+
 const HOST = process.env.HYGIT_HOST || '127.0.0.1';
 const PORT = Number(process.env.HYGIT_PORT || 4000);
 const STARTED_AT = Date.now();
@@ -179,18 +194,40 @@ async function agentStatus() {
   };
 }
 
+async function checkSupabaseHealth() {
+  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) return 'LOCAL_ONLY';
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2000);
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/rest/v1/projects?select=id&limit=1`, {
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+      },
+      signal: controller.signal,
+    });
+    return res.ok ? 'ONLINE' : 'DEGRADED';
+  } catch {
+    return 'OFFLINE';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function systemHealth() {
   const mem = process.memoryUsage();
   const uptimeSeconds = Math.floor((Date.now() - STARTED_AT) / 1000);
   const load = os.loadavg()[0];
   const cpuCount = os.cpus().length || 1;
-  const bridge = await fetchBridgeStatus();
+  const [bridge, dbStatus] = await Promise.all([fetchBridgeStatus(), checkSupabaseHealth()]);
   return {
     capturedAt: new Date().toISOString(),
     runtime: 'ONLINE',
     httpServer: 'ONLINE',
     agentBridge: bridge.reachable ? 'ONLINE' : 'OFFLINE',
-    database: 'ONLINE',
+    database: dbStatus === 'LOCAL_ONLY' ? 'ONLINE' : dbStatus,
     monitoring: 'ONLINE',
     elixirAppStatus: 'UNCONFIGURED',
     erlangVmStatus: 'UNCONFIGURED',

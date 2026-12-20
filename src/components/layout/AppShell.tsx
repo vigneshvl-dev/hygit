@@ -12,6 +12,7 @@ import {
   GitPullRequest,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Menu,
   RefreshCw,
   ScrollText,
@@ -66,10 +67,14 @@ const NAV_GROUPS: NavGroup[] = [
 export function AppShell({
   active,
   onNavigate,
+  operatorEmail,
+  onLogout,
   children,
 }: {
   active: NavSection;
   onNavigate: (section: NavSection) => void;
+  operatorEmail?: string;
+  onLogout?: () => void;
   children: React.ReactNode;
 }) {
   const { connection, agent, logs, refreshBackend } = useHygit();
@@ -157,12 +162,11 @@ export function AppShell({
         <div className="flex h-16 items-center justify-between px-4">
           {!collapsed && (
             <div className="flex items-center gap-3">
-              <div
-                className="flex h-[42px] w-[42px] items-center justify-center rounded-[14px] text-sm font-extrabold text-white"
-                style={{ background: 'linear-gradient(135deg, #3b4bdc, #6f7cf5)' }}
-              >
-                HY
-              </div>
+              <img
+                src="/hygit-logo.jpg"
+                alt="HYGIT Logo"
+                className="h-[42px] w-[42px] rounded-[14px] object-cover shadow-sm"
+              />
               <div className="leading-tight">
                 <div className="text-[17px] font-bold tracking-wide text-hygit-text">
                   HYGIT
@@ -303,8 +307,19 @@ export function AppShell({
                 <User className="h-3.5 w-3.5" />
               </div>
               <span className="hidden text-xs font-medium text-hygit-text lg:inline">
-                Operator
+                {operatorEmail || 'Operator'}
               </span>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="ml-1 rounded border border-hygit-border bg-hygit-card p-1.5 text-hygit-muted hover:text-hygit-critical"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </header>
