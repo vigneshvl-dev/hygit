@@ -110,7 +110,50 @@ function appendLog(store, entry) {
   store.logs = store.logs.slice(0, 200);
 }
 
-function agentStatus() {
+const BRIDGE_URL = process.env.HYGIT_BRIDGE_URL || 'http://127.0.0.1:4001';
+
+async function fetchBridgeStatus() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1500);
+  try {
+    const res = await fetch(`${BRIDGE_URL}/status`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return { reachable: true, data: await res.json() };
+  } catch (err) {
+    return {
+      reachable: false,
+      error: err instanceof Error ? err.message : 'Bridge unreachable',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function agentStatus() {
+  const store = loadStore();
+  const bridge = await fetchBridgeStatus();
+  if (bridge.reachable && bridge.data) {
+    return {
+      connection: bridge.data.connection || 'INTEGRATION_NOT_AVAILABLE',
+      integrationMode: bridge.data.integrationMode || 'HUMAN_HANDOFF',
+      availability: bridge.data.availability || 'UNAVAILABLE',
+      activeTaskId: bridge.data.activeTaskId || null,
+      activeTaskTitle: null,
+      lastCompletedTaskId: null,
+      lastCompletedAt: null,
+      pendingCount: store.queue.filter((j) => j.state === 'PENDING').length,
+      completedCount: store.queue.filter((j) => j.state === 'COMPLETED').length,
+      failedCount: store.queue.filter((j) => j.state === 'FAILED').length,
+      lastCommunicationAt: bridge.data.lastCommunicationAt || null,
+      currentActivity:
+        bridge.data.connection === 'CONNECTED'
+          ? 'Connected to Antigravity Agent'
+          : 'Bridge online; awaiting Antigravity endpoint',
+      queuePaused: false,
+      bridgeEndpoint: BRIDGE_URL,
+      message: bridge.data.lastFailureReason || null,
+    };
+  }
   return {
     connection: 'INTEGRATION_NOT_AVAILABLE',
     integrationMode: 'HUMAN_HANDOFF',
@@ -119,28 +162,29 @@ function agentStatus() {
     activeTaskTitle: null,
     lastCompletedTaskId: null,
     lastCompletedAt: null,
-    pendingCount: loadStore().queue.filter((j) => j.state === 'PENDING').length,
-    completedCount: loadStore().queue.filter((j) => j.state === 'COMPLETED').length,
-    failedCount: loadStore().queue.filter((j) => j.state === 'FAILED').length,
+    pendingCount: store.queue.filter((j) => j.state === 'PENDING').length,
+    completedCount: store.queue.filter((j) => j.state === 'COMPLETED').length,
+    failedCount: store.queue.filter((j) => j.state === 'FAILED').length,
     lastCommunicationAt: null,
     currentActivity: null,
     queuePaused: false,
-    bridgeEndpoint: `http://${HOST}:${PORT}/api/v1/agent`,
+    bridgeEndpoint: BRIDGE_URL,
     message:
-      'No confirmed local Antigravity Agent Bridge is installed or running. Operating in human-assisted handoff mode.',
+      'Local Agent Bridge process is not running on port 4001. Operating in human-assisted handoff mode.',
   };
 }
 
-function systemHealth() {
+async function systemHealth() {
   const mem = process.memoryUsage();
   const uptimeSeconds = Math.floor((Date.now() - STARTED_AT) / 1000);
   const load = os.loadavg()[0];
   const cpuCount = os.cpus().length || 1;
+  const bridge = await fetchBridgeStatus();
   return {
     capturedAt: new Date().toISOString(),
     runtime: 'ONLINE',
     httpServer: 'ONLINE',
-    agentBridge: 'OFFLINE',
+    agentBridge: bridge.reachable ? 'ONLINE' : 'OFFLINE',
     database: 'ONLINE',
     monitoring: 'ONLINE',
     elixirAppStatus: 'UNCONFIGURED',
@@ -241,7 +285,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'GET' && pathname === '/api/v1/system/health') {
-      return sendJson(res, 200, systemHealth());
+      return sendJson(res, 200, await systemHealth());
     }
 
     if (method === 'GET' && pathname === '/api/v1/metrics/error-trend') {
@@ -364,19 +408,23 @@ const server = http.createServer(async (req, res) => {
 
     // Agent Bridge
     if (method === 'GET' && pathname === '/api/v1/agent/status') {
-      return sendJson(res, 200, agentStatus());
+      return sendJson(res, 200, await agentStatus());
     }
 
     if (method === 'POST' && pathname === '/api/v1/agent/connect') {
-      return sendJson(res, 503, {
-        error: 'INTEGRATION_NOT_AVAILABLE',
-        message: 'No confirmed local Antigravity Agent Bridge is installed or running.',
-        status: agentStatus(),
+      const current = await agentStatus();
+      const connected = current.connection === 'CONNECTED';
+      return sendJson(res, connected ? 200 : 503, {
+        error: connected ? undefined : current.connection,
+        message:
+          current.message ||
+          'No confirmed local Antigravity Agent Bridge is installed or running.',
+        status: current,
       });
     }
 
     if (method === 'POST' && pathname === '/api/v1/agent/disconnect') {
-      return sendJson(res, 200, agentStatus());
+      return sendJson(res, 200, await agentStatus());
     }
 
     // Repair Queue
