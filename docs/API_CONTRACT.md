@@ -1,6 +1,6 @@
 # HYGIT Backend API Contract
 
-This document defines the HTTP and Server-Sent Events (SSE) contract expected by the HYGIT React/TypeScript dashboard from the Elixir + Erlang/OTP backend.
+This document defines the HTTP and Server-Sent Events (SSE) contract used by the HYGIT React/TypeScript dashboard and local API backend. Run `npm start` from the project root to start the backend, local agent bridge, and frontend.
 
 Base URL (configurable via `VITE_HYGIT_API_URL`): `http://localhost:4000/api/v1`
 

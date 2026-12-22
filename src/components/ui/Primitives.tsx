@@ -180,7 +180,12 @@ export function DisconnectedBanner({
               {apiBaseUrl}
             </code>
             . Live telemetry, errors, incidents, and agent bridge status are
-            unavailable until the Elixir/OTP server is running.
+            unavailable until HYGIT services are running. Start the backend and
+            agent bridge from the project root with{' '}
+            <code className="rounded bg-hygit-elevated px-1 py-0.5 font-mono text-[11px] text-hygit-text">
+              npm start
+            </code>
+            .
           </span>
         </div>
       </div>

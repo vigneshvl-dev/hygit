@@ -1,5 +1,21 @@
 {
-  "projects": [],
+  "projects": [
+    {
+      "id": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "name": "hynastudio website",
+      "repoUrl": "https://github.com/teamhynastudio/hynastudio",
+      "localPath": "",
+      "language": "React",
+      "framework": "nodejs",
+      "buildCommand": "npm run build",
+      "testCommand": "npm test",
+      "health": "UNKNOWN",
+      "lastScanAt": null,
+      "monitoringEnabled": false,
+      "createdAt": "2026-12-22T20:59:45.633694+00:00",
+      "updatedAt": "2026-12-22T21:00:23.445863+00:00"
+    }
+  ],
   "scans": [
     {
       "id": "scan-mxvv23gv",
@@ -424,6 +440,76 @@
     }
   ],
   "logs": [
+    {
+      "id": "log-mxz6u38h-te4c",
+      "timestamp": "2026-12-22T21:00:24.929Z",
+      "actor": "hygit-scanner",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "SYSTEM",
+      "details": "Scan failed for \"hynastudio website\": Local repository path is not configured for this project. Edit project settings first.",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "log-mxz6u265-deg8",
+      "timestamp": "2026-12-22T21:00:23.549Z",
+      "actor": "operator",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Updated project \"hynastudio website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxz6tv1g-nwkp",
+      "timestamp": "2026-12-22T21:00:14.308Z",
+      "actor": "hygit-scanner",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "SYSTEM",
+      "details": "Scan failed for \"hynastudio website\": Local repository path does not exist: \"User/mac/hynastudio\". Check for typos in project settings.",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "log-mxz6ttiw-yi4k",
+      "timestamp": "2026-12-22T21:00:12.344Z",
+      "actor": "operator",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Updated project \"hynastudio website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxz6tnp1-bpg8",
+      "timestamp": "2026-12-22T21:00:04.789Z",
+      "actor": "hygit-scanner",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "SYSTEM",
+      "details": "Scan failed for \"hynastudio website\": Local repository path does not exist: \"/User/mac/hynastudio\". Check for typos in project settings.",
+      "severity": "MEDIUM"
+    },
+    {
+      "id": "log-mxz6tdzz-0ik9",
+      "timestamp": "2026-12-22T20:59:52.223Z",
+      "actor": "operator",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Updated project \"hynastudio website\".",
+      "severity": "INFO"
+    },
+    {
+      "id": "log-mxz6t904-8s81",
+      "timestamp": "2026-12-22T20:59:45.748Z",
+      "actor": "operator",
+      "projectId": "5d553265-7bae-4e16-9a03-f18a6d9c6aec",
+      "projectName": "hynastudio website",
+      "eventType": "PROJECT_UPDATED",
+      "details": "Registered project \"hynastudio website\".",
+      "severity": "INFO"
+    },
     {
       "id": "log-mxvv78ut-bnrr",
       "timestamp": "2026-12-20T13:11:24.821Z",
