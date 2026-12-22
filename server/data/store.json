@@ -1,104 +1,6 @@
 {
-  "projects": [
-    {
-      "id": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "name": "Belmonts website",
-      "repoUrl": "https://github.com/vigneshvl-dev/Belmonts-Website",
-      "localPath": "/Users/Mac/Belmonts-Website",
-      "language": "TypeScript",
-      "framework": "",
-      "buildCommand": "npm run built",
-      "testCommand": "npm test",
-      "health": "CRITICAL",
-      "lastScanAt": "2026-12-20T13:46:09.243+00:00",
-      "monitoringEnabled": true,
-      "createdAt": "2026-12-20T13:10:57.983086+00:00",
-      "updatedAt": "2026-12-20T13:46:09.588634+00:00"
-    }
-  ],
+  "projects": [],
   "scans": [
-    {
-      "id": "scan-mxvwfrso",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "status": "COMPLETED_WITH_FINDINGS",
-      "health": "CRITICAL",
-      "startedAt": "2026-12-20T13:46:02.232Z",
-      "completedAt": "2026-12-20T13:46:09.243Z",
-      "errorsFound": 2,
-      "checks": [
-        {
-          "id": "scan-mxvwfrso-deps",
-          "name": "Dependencies",
-          "result": "PASSED",
-          "command": "verify declared dependencies in node_modules",
-          "executedAt": "2026-12-20T13:46:02.236Z",
-          "durationMs": 2,
-          "output": "All 21 declared packages present in node_modules.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-syntax",
-          "name": "Syntax & Imports",
-          "result": "PASSED",
-          "command": "scan 27 source files",
-          "executedAt": "2026-12-20T13:46:03.194Z",
-          "durationMs": 950,
-          "output": "Scanned 27 source files with 0 syntax or relative-import errors.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-tsc",
-          "name": "Compilation",
-          "result": "NOT_RUN",
-          "command": "tsc --noEmit",
-          "executedAt": "2026-12-20T13:46:03.194Z",
-          "durationMs": 0,
-          "output": "No tsconfig.json or .ts/.tsx files detected in repository.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-lint",
-          "name": "Code Formatting",
-          "result": "FAILED",
-          "command": "npm run lint",
-          "executedAt": "2026-12-20T13:46:08.832Z",
-          "durationMs": 5638,
-          "output": "\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/Users/mac/Belmonts-Website/src/App.jsx\n  52:7  error    Error: Cannot access variable before it is declared\n\n`initializePlayer` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n  50 |     // Check if API is already loaded\n  51 |     if (window.YT) {\n> 52 |       initializePlayer();\n     |       ^^^^^^^^^^^^^^^^ `initializePlayer` accessed before it is declared\n  53 |       return;\n  54 |     }\n  55 |\n\n  64 |   }, []);\n  65 |\n> 66 |   const initializePlayer = () => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 67 |     playerRef.current = new window.YT.Player('youtube-audio', {\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 68 |       height: '0',\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 92 |     });\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 93 |   };\n     | ^^^^^ `initializePlayer` is declared here\n  94 |\n  95 |   const toggleMute = () => {\n  96 |     if (playerRef.current) {  react-hooks/immutability\n  64:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array                                                                                                                                                                                                                                                     ",
-          "failureDetails": "Command failed: npm run lint\n\n\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/Users/mac/Belmonts-Website/src/App.jsx\n  52:7  error    Error: Cannot access variable before it is declared\n\n`initializePlayer` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n  50 |     // Check if API is already loaded\n  51 |     if (window.YT) {\n> 52 |       initializePlayer();\n     |       ^^^^^^^^^^^^^^^^ `initializePlayer` accessed before it is declared\n  53 |       return;\n  54 |     }\n  55 |\n\n  64 |   }, []);\n  65 |\n> 66 |   const initializePlayer = () => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 67 |     playerRef.current = new window.YT.Player('youtube-audio', {\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 68 |       height: '0',\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 92 |     });\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 93 |   };\n     | ^^^^^ `initializePlayer` is declared here\n  94 |\n  95 |   const toggleMute = () => {\n  96 |     if (playerRef.current) {  react-hooks/immutability\n  64:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array                                                                                                                                                                                                                       "
-        },
-        {
-          "id": "scan-mxvwfrso-build",
-          "name": "Build",
-          "result": "FAILED",
-          "command": "npm run built",
-          "executedAt": "2026-12-20T13:46:09.189Z",
-          "durationMs": 357,
-          "output": "",
-          "failureDetails": "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /Users/mac/.npm/_logs/2026-12-20T13_46_09_063Z-debug-0.log"
-        },
-        {
-          "id": "scan-mxvwfrso-test",
-          "name": "Unit Tests",
-          "result": "NOT_RUN",
-          "command": "npm test",
-          "executedAt": "2026-12-20T13:46:09.189Z",
-          "durationMs": 0,
-          "output": null,
-          "failureDetails": "No \"test\" script is defined in package.json."
-        },
-        {
-          "id": "scan-mxvwfrso-security",
-          "name": "Security Checks",
-          "result": "PASSED",
-          "command": "git ls-files .env .env.*",
-          "executedAt": "2026-12-20T13:46:09.243Z",
-          "durationMs": 54,
-          "output": "No tracked .env files detected in repository.",
-          "failureDetails": null
-        }
-      ]
-    },
     {
       "id": "scan-mxvv23gv",
       "projectId": "80f8efbf-c0d0-420c-9126-92b942f64926",
@@ -184,38 +86,6 @@
   ],
   "errors": [
     {
-      "id": "err-mxvwfww0-1qdl",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "message": "Lint check failed (exit 1)",
-      "type": "javascript",
-      "severity": "MEDIUM",
-      "filePath": null,
-      "line": null,
-      "column": null,
-      "stackTrace": "> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/Users/mac/Belmonts-Website/src/App.jsx\n  52:7  error    Error: Cannot access variable before it is declared\n\n`initializePlayer` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n  50 |     // Check if API is already loaded\n  51 |     if (window.YT) {\n> 52 |       initializePlayer();\n     |       ^^^^^^^^^^^^^^^^ `initializePlayer` accessed before it is declared\n  53 |       return;\n  54 |     }\n  55 |\n\n  64 |   }, []);\n  65 |\n> 66 |   const initializePlayer = () => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 67 |     playerRef.current = new window.YT.Player('youtube-audio', {\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 68 |       height: '0',\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 92 |     });\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 93 |   };\n     | ^^^^^ `initializePlayer` is declared here\n  94 |\n  95 |   const toggleMute = () => {\n  96 |     if (playerRef.current) {  react-hooks/immutability\n  64:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     react-hooks/exhaustive-deps\n\n/Users/mac/Belmonts-Website/src/components/Gallery/CastleWallGallery.jsx\n  111:33  error  'event' is defined but never used  no-unused-vars\n\n/Users/mac/Belmonts-Website/src/components/Gallery/Gallery.jsx\n  177:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n  175 |   // Reset animation when filter changes\n  176 |   useEffect(() => {\n> 177 |     setCurrentPage(0);\n      |     ^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect\n  178 |     setSelectedImage(null);\n  179 |     setIsBookClosed(true);\n  180 |   }, [filter]);  react-hooks/set-state-in-effect\n\n/Users/mac/Belmonts-Website/src/components/Members/Members.jsx\n  63:39  error  'index' is defined but never used  no-unused-vars\n\n/Users/mac/Belmonts-Website/src/lib/supabaseClient.js\n  42:15  error  Empty block statement  no-empty\n  67:11  error  Empty block statement  no-empty\n\n/Users/mac/Belmonts-Website/src/pages/MemberDetail.jsx\n  97:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In ge",
-      "firstDetectedAt": "2026-12-20T13:46:08.832Z",
-      "lastDetectedAt": "2026-12-20T13:46:08.832Z",
-      "occurrenceCount": 1,
-      "incidentId": null
-    },
-    {
-      "id": "err-mxvwfx5x-mw1k",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "message": "Build command \"npm run built\" failed (exit 1)",
-      "type": "build_failure",
-      "severity": "CRITICAL",
-      "filePath": null,
-      "line": null,
-      "column": null,
-      "stackTrace": "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /Users/mac/.npm/_logs/2026-12-20T13_46_09_063Z-debug-0.log",
-      "firstDetectedAt": "2026-12-20T13:46:09.189Z",
-      "lastDetectedAt": "2026-12-20T13:46:09.189Z",
-      "occurrenceCount": 1,
-      "incidentId": "INC-MXVWFX5X"
-    },
-    {
       "id": "err-mxvv28h9-7fun",
       "projectId": "80f8efbf-c0d0-420c-9126-92b942f64926",
       "projectName": "BELMONTS WEBSITE",
@@ -249,78 +119,6 @@
     }
   ],
   "incidents": [
-    {
-      "id": "INC-MXVWFX5X",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "errorCategory": "build_failure",
-      "severity": "CRITICAL",
-      "detectedAt": "2026-12-20T13:46:09.189Z",
-      "status": "APPROVED",
-      "summary": "Build failed running \"npm run built\"",
-      "rootCauseHypothesis": "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:",
-      "evidence": [
-        "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /Users/mac/.npm/_logs/2026-12-20T13_46_09_063Z-debug-0.log"
-      ],
-      "affectedFiles": [
-        "package.json"
-      ],
-      "relatedLogIds": [],
-      "agentInvestigation": null,
-      "proposedPatchId": "patch-mxvwg7u9",
-      "verificationRunId": null,
-      "timeline": [
-        {
-          "id": "tl-mxvwfx5x",
-          "state": "DETECTED",
-          "timestamp": "2026-12-20T13:46:09.189Z",
-          "actor": "hygit-scanner",
-          "note": "Build failed running \"npm run built\""
-        },
-        {
-          "id": "tl-mxvwfxl9-req",
-          "state": "REPAIR_REQUESTED",
-          "timestamp": "2026-12-20T13:46:09.741Z",
-          "actor": "hygit-auto-repair",
-          "note": "Auto-repair queued job job-mxvwfxl9-cku (CRITICAL)."
-        },
-        {
-          "id": "tl-mxvwfxlc-p1i",
-          "state": "REPAIRING",
-          "timestamp": "2026-12-20T13:46:09.744Z",
-          "actor": "hygit-auto-repair",
-          "note": "Dispatching attempt 1 to Antigravity SDK."
-        },
-        {
-          "id": "tl-mxvwg7u9-928",
-          "state": "REPAIR_PROPOSED",
-          "timestamp": "2026-12-20T13:46:23.025Z",
-          "actor": "antigravity-agent",
-          "note": "Proposed patch patch-mxvwg7u9 (+17/-17 across 1 file(s))."
-        },
-        {
-          "id": "tl-mxvwg7u9-995",
-          "state": "VERIFYING",
-          "timestamp": "2026-12-20T13:46:23.025Z",
-          "actor": "hygit-verifier",
-          "note": "Running independent verification inside /var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku."
-        },
-        {
-          "id": "tl-mxvwgcus-3os",
-          "state": "FAILED",
-          "timestamp": "2026-12-20T13:46:29.524Z",
-          "actor": "hygit-verifier",
-          "note": "Independent verification FAILED with 2 error(s)."
-        },
-        {
-          "id": "tl-mxvwkkx9",
-          "state": "APPROVED",
-          "timestamp": "2026-12-20T13:49:46.605Z",
-          "actor": "operator",
-          "note": "Operator marked patch patch-mxvwg7u9 ACCEPTED."
-        }
-      ]
-    },
     {
       "id": "INC-MXVV28R6",
       "projectId": "80f8efbf-c0d0-420c-9126-92b942f64926",
@@ -396,20 +194,6 @@
   ],
   "queue": [
     {
-      "id": "job-mxvwfxl9-cku",
-      "incidentId": "INC-MXVWFX5X",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "description": "Build failed running \"npm run built\": npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:",
-      "priority": "CRITICAL",
-      "assignedAgent": "google.antigravity.Agent",
-      "createdAt": "2026-12-20T13:46:09.741Z",
-      "updatedAt": "2026-12-20T13:46:29.524Z",
-      "state": "FAILED",
-      "errorMessage": "Independent verification failed after patch.",
-      "attempts": 1
-    },
-    {
       "id": "job-mxvv295n-192",
       "incidentId": "INC-MXVV28R6",
       "projectId": "80f8efbf-c0d0-420c-9126-92b942f64926",
@@ -425,27 +209,6 @@
     }
   ],
   "patches": [
-    {
-      "id": "patch-mxvwg7u9",
-      "incidentId": "INC-MXVWFX5X",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "status": "ACCEPTED",
-      "explanation": "I have successfully investigated and resolved the reported issues in the project worktree:\n\n1. **Fixed ESLint Variable Declaration Error (`Cannot access variable before it is declared`)**:\n   - Moved the `initializePlayer` function definition above the `useEffect` hook in [`src/App.jsx`](file:///private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/App.jsx) so it is properly declared prior to being accessed within `useEffect`.\n\n2. **Root Cause Analysis regarding `npm run built`**:\n   - The build failure in incident `INC-MXVWFX5X` resulted from invoking `npm run built` instead of the correct package script `npm run build` defined in [`package.json`](file:///private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/package.json).",
-      "createdAt": "2026-12-20T13:46:23.025Z",
-      "addedLines": 17,
-      "removedLines": 17,
-      "files": [
-        {
-          "path": "src/App.jsx",
-          "originalCode": "",
-          "proposedCode": "",
-          "diff": "diff --git a/src/App.jsx b/src/App.jsx\nindex 1f670d0..ddb865b 100644\n--- a/src/App.jsx\n+++ b/src/App.jsx\n@@ -46,23 +46,6 @@ function App() {\n   const [isMuted, setIsMuted] = useState(true);\n   const [isReady, setIsReady] = useState(false);\n \n-  useEffect(() => {\n-    // Check if API is already loaded\n-    if (window.YT) {\n-      initializePlayer();\n-      return;\n-    }\n-\n-    // Load YouTube IFrame API\n-    const tag = document.createElement('script');\n-    tag.src = 'https://www.youtube.com/iframe_api';\n-    const firstScriptTag = document.getElementsByTagName('script')[0];\n-    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);\n-\n-    // Initialize player when API is ready\n-    window.onYouTubeIframeAPIReady = initializePlayer;\n-  }, []);\n-\n   const initializePlayer = () => {\n     playerRef.current = new window.YT.Player('youtube-audio', {\n       height: '0',\n@@ -92,6 +75,23 @@ function App() {\n     });\n   };\n \n+  useEffect(() => {\n+    // Check if API is already loaded\n+    if (window.YT) {\n+      initializePlayer();\n+      return;\n+    }\n+\n+    // Load YouTube IFrame API\n+    const tag = document.createElement('script');\n+    tag.src = 'https://www.youtube.com/iframe_api';\n+    const firstScriptTag = document.getElementsByTagName('script')[0];\n+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);\n+\n+    // Initialize player when API is ready\n+    window.onYouTubeIframeAPIReady = initializePlayer;\n+  }, []);\n+\n   const toggleMute = () => {\n     if (playerRef.current) {\n       if (isMuted) {\n",
-          "addedLines": 17,
-          "removedLines": 17
-        }
-      ]
-    },
     {
       "id": "patch-mxvv2yax",
       "incidentId": "INC-MXVV28R6",
@@ -469,172 +232,6 @@
     }
   ],
   "verifications": [
-    {
-      "id": "ver-mxvwgcur",
-      "incidentId": "INC-MXVWFX5X",
-      "patchId": "patch-mxvwg7u9",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "overallResult": "FAILED",
-      "verifiedByHygit": true,
-      "startedAt": "2026-12-20T13:46:23.026Z",
-      "completedAt": "2026-12-20T13:46:29.523Z",
-      "checks": [
-        {
-          "id": "scan-mxvwg7ua-deps",
-          "name": "Health Checks",
-          "result": "PASSED",
-          "command": "verify declared dependencies in node_modules",
-          "executedAt": "2026-12-20T13:46:23.026Z",
-          "durationMs": 2,
-          "output": "All 21 declared packages present in node_modules.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwg7ua-syntax",
-          "name": "Health Checks",
-          "result": "PASSED",
-          "command": "scan 27 source files",
-          "executedAt": "2026-12-20T13:46:23.982Z",
-          "durationMs": 953,
-          "output": "Scanned 27 source files with 0 syntax or relative-import errors.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwg7ua-tsc",
-          "name": "Compilation",
-          "result": "NOT_RUN",
-          "command": "tsc --noEmit",
-          "executedAt": "2026-12-20T13:46:23.982Z",
-          "durationMs": 0,
-          "output": "No tsconfig.json or .ts/.tsx files detected in repository.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwg7ua-lint",
-          "name": "Code Formatting",
-          "result": "FAILED",
-          "command": "npm run lint",
-          "executedAt": "2026-12-20T13:46:29.093Z",
-          "durationMs": 5110,
-          "output": "\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/App.jsx\n  93:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/components/Gallery/CastleWallGallery.jsx\n  111:33  error  'event' is defined but never used  no-unused-vars\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/components/Gallery/Gallery.jsx\n  177:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n  175 |   // Reset animation when filter changes\n  176 |   useEffect(() => {\n> 177 |     setCurrentPage(0);\n      |     ^^^^^^^^^^^^^^ Avoid calling setState()",
-          "failureDetails": "Command failed: npm run lint\n\n\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/App.jsx\n  93:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array  react-hooks/exhaustive-deps\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/components/Gallery/CastleWallGallery.jsx\n  111:33  error  'event' is defined but never used  no-unused-vars\n\n/private/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku/src/components/Gallery/Gallery.jsx\n  177:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders\n\nEffects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:\n* Update external systems with the latest state from React.\n* Subscribe for updates from some external system, calling setState in a callback function when external state changes.\n\nCalling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).\n\n  175 |   // Reset animation when filter changes\n  176 |   useEffect(() => {\n> 177 |     setCurrentPage(0);\n      |     ^^^^^^^^^"
-        },
-        {
-          "id": "scan-mxvwg7ua-build",
-          "name": "Build",
-          "result": "FAILED",
-          "command": "npm run built",
-          "executedAt": "2026-12-20T13:46:29.481Z",
-          "durationMs": 388,
-          "output": "",
-          "failureDetails": "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /Users/mac/.npm/_logs/2026-12-20T13_46_29_338Z-debug-0.log"
-        },
-        {
-          "id": "scan-mxvwg7ua-test",
-          "name": "Unit Tests",
-          "result": "NOT_RUN",
-          "command": "npm test",
-          "executedAt": "2026-12-20T13:46:29.481Z",
-          "durationMs": 0,
-          "output": null,
-          "failureDetails": "No \"test\" script is defined in package.json."
-        },
-        {
-          "id": "scan-mxvwg7ua-security",
-          "name": "Security Checks",
-          "result": "PASSED",
-          "command": "git ls-files .env .env.*",
-          "executedAt": "2026-12-20T13:46:29.523Z",
-          "durationMs": 42,
-          "output": "No tracked .env files detected in repository.",
-          "failureDetails": null
-        }
-      ]
-    },
-    {
-      "id": "ver-mxvwfx7f",
-      "incidentId": "INC-MXVWFX5X",
-      "patchId": null,
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "overallResult": "FAILED",
-      "verifiedByHygit": true,
-      "startedAt": "2026-12-20T13:46:02.232Z",
-      "completedAt": "2026-12-20T13:46:09.243Z",
-      "checks": [
-        {
-          "id": "scan-mxvwfrso-deps",
-          "name": "Health Checks",
-          "result": "PASSED",
-          "command": "verify declared dependencies in node_modules",
-          "executedAt": "2026-12-20T13:46:02.236Z",
-          "durationMs": 2,
-          "output": "All 21 declared packages present in node_modules.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-syntax",
-          "name": "Health Checks",
-          "result": "PASSED",
-          "command": "scan 27 source files",
-          "executedAt": "2026-12-20T13:46:03.194Z",
-          "durationMs": 950,
-          "output": "Scanned 27 source files with 0 syntax or relative-import errors.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-tsc",
-          "name": "Compilation",
-          "result": "NOT_RUN",
-          "command": "tsc --noEmit",
-          "executedAt": "2026-12-20T13:46:03.194Z",
-          "durationMs": 0,
-          "output": "No tsconfig.json or .ts/.tsx files detected in repository.",
-          "failureDetails": null
-        },
-        {
-          "id": "scan-mxvwfrso-lint",
-          "name": "Code Formatting",
-          "result": "FAILED",
-          "command": "npm run lint",
-          "executedAt": "2026-12-20T13:46:08.832Z",
-          "durationMs": 5638,
-          "output": "\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/Users/mac/Belmonts-Website/src/App.jsx\n  52:7  error    Error: Cannot access variable before it is declared\n\n`initializePlayer` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n  50 |     // Check if API is already loaded\n  51 |     if (window.YT) {\n> 52 |       initializePlayer();\n     |       ^^^^^^^^^^^^^^^^ `initializePlayer` accessed before it is declared\n  53 |       return;\n  54 |     }\n  55 |\n\n  64 |   }, []);\n  65 |\n> 66 |   const initializePlayer = () => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 67 |     playerRef.current = new window.YT.Player('youtube-audio', {\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 68 |       height: '0',\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 92 |     });\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 93 |   };\n     | ^^^^^ `initializePlayer` is declared here\n  94 |\n  95 |   const toggleMute = () => {\n  96 |     if (playerRef.current) {  react-hooks/immutability\n  64:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array                                                                                                                                                                                                                                                     ",
-          "failureDetails": "Command failed: npm run lint\n\n\n> belmonts-clan@0.0.0 lint\n> eslint .\n\n\n/Users/mac/Belmonts-Website/src/App.jsx\n  52:7  error    Error: Cannot access variable before it is declared\n\n`initializePlayer` is accessed before it is declared, which prevents the earlier access from updating when this value changes over time.\n\n  50 |     // Check if API is already loaded\n  51 |     if (window.YT) {\n> 52 |       initializePlayer();\n     |       ^^^^^^^^^^^^^^^^ `initializePlayer` accessed before it is declared\n  53 |       return;\n  54 |     }\n  55 |\n\n  64 |   }, []);\n  65 |\n> 66 |   const initializePlayer = () => {\n     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 67 |     playerRef.current = new window.YT.Player('youtube-audio', {\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 68 |       height: '0',\n     …\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 92 |     });\n     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> 93 |   };\n     | ^^^^^ `initializePlayer` is declared here\n  94 |\n  95 |   const toggleMute = () => {\n  96 |     if (playerRef.current) {  react-hooks/immutability\n  64:6  warning  React Hook useEffect has a missing dependency: 'initializePlayer'. Either include it or remove the dependency array                                                                                                                                                                                                                       "
-        },
-        {
-          "id": "scan-mxvwfrso-build",
-          "name": "Build",
-          "result": "FAILED",
-          "command": "npm run built",
-          "executedAt": "2026-12-20T13:46:09.189Z",
-          "durationMs": 357,
-          "output": "",
-          "failureDetails": "npm error Missing script: \"built\"\nnpm error\nnpm error Did you mean this?\nnpm error   npm run build # run the \"build\" package script\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: /Users/mac/.npm/_logs/2026-12-20T13_46_09_063Z-debug-0.log"
-        },
-        {
-          "id": "scan-mxvwfrso-test",
-          "name": "Unit Tests",
-          "result": "NOT_RUN",
-          "command": "npm test",
-          "executedAt": "2026-12-20T13:46:09.189Z",
-          "durationMs": 0,
-          "output": null,
-          "failureDetails": "No \"test\" script is defined in package.json."
-        },
-        {
-          "id": "scan-mxvwfrso-security",
-          "name": "Security Checks",
-          "result": "PASSED",
-          "command": "git ls-files .env .env.*",
-          "executedAt": "2026-12-20T13:46:09.243Z",
-          "durationMs": 54,
-          "output": "No tracked .env files detected in repository.",
-          "failureDetails": null
-        }
-      ]
-    },
     {
       "id": "ver-mxvv32o7",
       "incidentId": "INC-MXVV28R6",
@@ -804,28 +401,6 @@
   ],
   "gitRepositories": [
     {
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "connected": true,
-      "currentBranch": "main",
-      "originalCommit": "274fcbf81c7b9d94a5d07503dfc0d02f995dc7f8",
-      "repairBranch": "hygit-repair/job-mxvwfxl9-cku",
-      "worktreePath": "/var/folders/4q/n31wn0f12vd_hbd4_mnkcjsw0000gn/T/hygit-worktrees/job-mxvwfxl9-cku",
-      "changedFiles": [
-        "src/App.jsx"
-      ],
-      "hasUncommittedChanges": true,
-      "commitHistory": [
-        {
-          "hash": "274fcbf81c7b9d94a5d07503dfc0d02f995dc7f8",
-          "message": "Base commit before isolated repair",
-          "author": "git",
-          "timestamp": "2026-12-20T13:46:29.524Z"
-        }
-      ],
-      "pullRequestStatus": "NONE"
-    },
-    {
       "projectId": "80f8efbf-c0d0-420c-9126-92b942f64926",
       "projectName": "BELMONTS WEBSITE",
       "connected": true,
@@ -850,46 +425,6 @@
   ],
   "logs": [
     {
-      "id": "log-mxvwkkx9-e85j",
-      "timestamp": "2026-12-20T13:49:46.605Z",
-      "actor": "operator",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "eventType": "PATCH_APPROVED",
-      "details": "Patch patch-mxvwg7u9 marked ACCEPTED.",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvwgcus-93le",
-      "timestamp": "2026-12-20T13:46:29.524Z",
-      "actor": "hygit-verifier",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "eventType": "VERIFICATION_EXECUTED",
-      "details": "Verification ver-mxvwgcur for job job-mxvwfxl9-cku: FAILED.",
-      "severity": "HIGH"
-    },
-    {
-      "id": "log-mxvwfxl9-9hfg",
-      "timestamp": "2026-12-20T13:46:09.741Z",
-      "actor": "hygit-auto-repair",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "eventType": "REPAIR_SUBMITTED",
-      "details": "Auto-repair queued job job-mxvwfxl9-cku for incident INC-MXVWFX5X.",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvwfxl9-jvb4",
-      "timestamp": "2026-12-20T13:46:09.741Z",
-      "actor": "hygit-scanner",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "eventType": "ERROR_DETECTED",
-      "details": "Scan scan-mxvwfrso completed for \"Belmonts website\": 2 error(s) found, health=CRITICAL.",
-      "severity": "HIGH"
-    },
-    {
       "id": "log-mxvv78ut-bnrr",
       "timestamp": "2026-12-20T13:11:24.821Z",
       "actor": "operator",
@@ -897,16 +432,6 @@
       "projectName": "BELMONTS WEBSITE",
       "eventType": "PATCH_APPROVED",
       "details": "Patch patch-mxvv2yax marked ACCEPTED.",
-      "severity": "INFO"
-    },
-    {
-      "id": "log-mxvv6o97-resw",
-      "timestamp": "2026-12-20T13:10:58.123Z",
-      "actor": "operator",
-      "projectId": "337d1d5e-a64d-4a79-b6be-fcbe31d5f096",
-      "projectName": "Belmonts website",
-      "eventType": "PROJECT_UPDATED",
-      "details": "Registered project \"Belmonts website\".",
       "severity": "INFO"
     },
     {
